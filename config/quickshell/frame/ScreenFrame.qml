@@ -8,6 +8,7 @@ Scope {
     readonly property int cornerR: Theme.radiusWindow + 8
 
     PanelWindow {
+        screen: Theme.primaryScreen()
         anchors { left: true; top: true; bottom: true }
         implicitWidth: Theme.frameThickness
         exclusiveZone: Theme.frameThickness
@@ -18,6 +19,7 @@ Scope {
     }
 
     PanelWindow {
+        screen: Theme.primaryScreen()
         anchors { right: true; top: true; bottom: true }
         implicitWidth: Theme.frameThickness
         exclusiveZone: Theme.frameThickness
@@ -28,6 +30,7 @@ Scope {
     }
 
     PanelWindow {
+        screen: Theme.primaryScreen()
         anchors { left: true; right: true; bottom: true }
         implicitHeight: Theme.frameThickness
         exclusiveZone: Theme.frameThickness
@@ -38,6 +41,7 @@ Scope {
     }
 
     component CornerCutout: PanelWindow {
+        screen: Theme.primaryScreen()
         property bool isLeft: true
         property bool isTop: true
 

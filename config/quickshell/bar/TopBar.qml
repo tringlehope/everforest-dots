@@ -10,6 +10,7 @@ import Quickshell.Widgets
 import ".."
 
 PanelWindow {
+        screen: Theme.primaryScreen()
     id: bar
 
     signal toggleLauncher()
@@ -26,7 +27,7 @@ PanelWindow {
 
     anchors { left: true; right: true; top: true }
     implicitHeight: Theme.topBarHeight
-    exclusiveZone: Theme.topBarHeight
+    exclusiveZone: (Theme.showFrame || Theme.panelStyle === "panel") ? Theme.topBarHeight : (Theme.topBarHeight - 8)
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "qs-bar"

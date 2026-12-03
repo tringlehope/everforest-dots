@@ -8,6 +8,15 @@ PanelWindow {
     id: root
 
     property bool active: false
+    property string targetMonitorName: ""
+    screen: {
+        var sc = Quickshell.screens;
+        if (!sc || sc.length === 0) return null;
+        for (var i = 0; i < sc.length; i++) {
+            if (sc[i].name === targetMonitorName) return sc[i];
+        }
+        return sc[0];
+    }
     property string shotUrl: ""
     property int shotCounter: 0
 
@@ -30,7 +39,7 @@ PanelWindow {
 
     property string colorFormat: "HEX" // "HEX" | "RGB" | "HSL"
     property string hoverColorText: ""
-    property color hoverColorVal: "#a7c080"
+    property color hoverColorVal: Theme.accent
     property string toastText: ""
 
     // Курсор на холсте
@@ -154,7 +163,13 @@ PanelWindow {
 
     Process {
         id: grimProc
-        command: ["grim", "/tmp/qs-shot-raw.png"]
+        command: ["python3", "-c", "import json,subprocess; c=json.loads(subprocess.check_output(['hyprctl','cursorpos','-j'],text=True)); ms=json.loads(subprocess.check_output(['hyprctl','monitors','-j'],text=True)); cx,cy=c.get('x',0),c.get('y',0); mon=next((m['name'] for m in ms if m['x']<=cx<m['x']+m['width']/m.get('scale',1) and m['y']<=cy<m['y']+m['height']/m.get('scale',1)), next((m['name'] for m in ms if m.get('focused')), ms[0]['name'])); print(mon,flush=True); subprocess.run(['grim','-o',mon,'/tmp/qs-shot-raw.png'],check=True)"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var n = text.trim();
+                if (n) root.targetMonitorName = n;
+            }
+        }
         onExited: (code) => {
             if (code === 0) {
                 root.shotCounter += 1
@@ -300,7 +315,7 @@ PanelWindow {
                 width: root.selW + 4
                 height: root.selH + 4
                 color: "transparent"
-                border.color: "#a7c080"
+                border.color: Theme.accent
                 border.width: 2
             }
         }
@@ -431,7 +446,7 @@ PanelWindow {
             height: Math.max(4, ringSize)
             radius: width / 2
             color: "transparent"
-            border.color: isErasingNow ? "#d3c6aa" : root.brushColor
+            border.color: isErasingNow ? Theme.fg : root.brushColor
             border.width: 2
         }
 
@@ -442,15 +457,15 @@ PanelWindow {
             width: hintLbl.implicitWidth + 32
             height: 44
             radius: Theme.r(14)
-            color: "#2d353b"
-            border.color: "#a7c080"
+            color: Theme.bgSurface
+            border.color: Theme.accent
             border.width: 2
 
             Text {
                 id: hintLbl
                 anchors.centerIn: parent
                 text: "Выделите область мышью • Esc — отмена"
-                color: "#d3c6aa"
+                color: Theme.fg
                 font.family: Theme.fontFamily
                 font.pixelSize: 14
                 font.weight: Font.Bold
@@ -466,15 +481,15 @@ PanelWindow {
             width: toastLbl.implicitWidth + 32
             height: 40
             radius: Theme.r(12)
-            color: "#2d353b"
-            border.color: "#a7c080"
+            color: Theme.bgSurface
+            border.color: Theme.accent
             border.width: 2
 
             Text {
                 id: toastLbl
                 anchors.centerIn: parent
                 text: root.toastText
-                color: "#a7c080"
+                color: Theme.accent
                 font.family: Theme.fontFamily
                 font.pixelSize: 14
                 font.weight: Font.Bold
@@ -501,8 +516,8 @@ PanelWindow {
                 width: subRow.implicitWidth + 24
                 height: 56
                 radius: Theme.r(14)
-                color: "#2d353b"
-                border.color: "#a7c080"
+                color: Theme.bgSurface
+                border.color: Theme.accent
                 border.width: 2
 
                 Row {
@@ -524,7 +539,7 @@ PanelWindow {
                                 height: 24
                                 radius: Theme.r(12)
                                 color: modelData
-                                border.color: root.brushColor.toString() === modelData ? "#d3c6aa" : "#232a2e"
+                                border.color: root.brushColor.toString() === modelData ? Theme.fg : Theme.bgFrame
                                 border.width: root.brushColor.toString() === modelData ? 3 : 2
                                 MouseArea {
                     id: btnMa_12
@@ -540,7 +555,7 @@ PanelWindow {
                     Rectangle {
                         visible: root.activeTool === "draw"
                         width: 2; height: 26; radius: Theme.r(1)
-                        color: "#323c41"
+                        color: Theme.bgPill
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -552,7 +567,7 @@ PanelWindow {
 
                         Text {
                             text: root.activeTool === "eraser" ? "Ластик:" : "Кисть:"
-                            color: "#d3c6aa"
+                            color: Theme.fg
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.Bold
@@ -570,20 +585,20 @@ PanelWindow {
                                 width: parent.width
                                 height: 6
                                 radius: Theme.r(3)
-                                color: "#323c41"
+                                color: Theme.bgPill
 
                                 Rectangle {
                                     width: ((root.currentToolWidth - 2) / 38) * parent.width
                                     height: parent.height
                                     radius: Theme.r(3)
-                                    color: "#a7c080"
+                                    color: Theme.accent
                                 }
                             }
 
                             Rectangle {
                                 width: 16; height: 16; radius: Theme.r(8)
-                                color: "#d3c6aa"
-                                border.color: "#232a2e"
+                                color: Theme.fg
+                                border.color: Theme.bgFrame
                                 border.width: 2
                                 anchors.verticalCenter: parent.verticalCenter
                                 x: Math.max(0, Math.min(parent.width - width, ((root.currentToolWidth - 2) / 38) * (parent.width - width)))
@@ -608,8 +623,8 @@ PanelWindow {
                             width: 44
                             height: 44
                             radius: Theme.r(10)
-                            color: "#232a2e"
-                            border.color: "#323c41"
+                            color: Theme.accentOn
+                            border.color: Theme.bgPill
                             border.width: 1
                             anchors.verticalCenter: parent.verticalCenter
 
@@ -618,15 +633,15 @@ PanelWindow {
                                 width: root.currentToolWidth
                                 height: root.currentToolWidth
                                 radius: width / 2
-                                color: root.activeTool === "eraser" ? "#2d353b" : root.brushColor
-                                border.color: root.activeTool === "eraser" ? "#d3c6aa" : "transparent"
+                                color: root.activeTool === "eraser" ? Theme.bgSurface : root.brushColor
+                                border.color: root.activeTool === "eraser" ? Theme.fg : "transparent"
                                 border.width: root.activeTool === "eraser" ? 2 : 0
                             }
                         }
 
                         Text {
                             text: root.currentToolWidth + "px"
-                            color: "#dbbc7f"
+                            color: Theme.accentWarm
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.Bold
@@ -643,7 +658,7 @@ PanelWindow {
 
                         Text {
                             text: "Формат:"
-                            color: "#d3c6aa"
+                            color: Theme.fg
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.Bold
@@ -659,12 +674,12 @@ PanelWindow {
                                 width: fmtTxt.implicitWidth + 18
                                 height: 28
                                 radius: Theme.r(8)
-                                color: root.colorFormat === modelData ? "#a7c080" : "#323c41"
+                                color: root.colorFormat === modelData ? Theme.accent : Theme.bgPill
                                 Text {
                                     id: fmtTxt
                                     anchors.centerIn: parent
                                     text: modelData
-                                    color: root.colorFormat === modelData ? "#232a2e" : "#d3c6aa"
+                                    color: root.colorFormat === modelData ? Theme.accentOn : Theme.fg
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 12
                                     font.weight: Font.Bold
@@ -682,7 +697,7 @@ PanelWindow {
                         Rectangle {
                             visible: root.hoverColorText !== ""
                             width: 2; height: 22; radius: Theme.r(1)
-                            color: "#323c41"
+                            color: Theme.bgPill
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
@@ -690,7 +705,7 @@ PanelWindow {
                             visible: root.hoverColorText !== ""
                             width: 20; height: 20; radius: Theme.r(6)
                             color: root.hoverColorVal
-                            border.color: "#d3c6aa"
+                            border.color: Theme.fg
                             border.width: 2
                             anchors.verticalCenter: parent.verticalCenter
                         }
@@ -698,7 +713,7 @@ PanelWindow {
                         Text {
                             visible: root.hoverColorText !== ""
                             text: root.hoverColorText
-                            color: "#d3c6aa"
+                            color: Theme.fg
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.Bold
@@ -716,8 +731,8 @@ PanelWindow {
                 width: mainRow.implicitWidth + 20
                 height: 48
                 radius: Theme.r(14)
-                color: "#2d353b"
-                border.color: "#a7c080"
+                color: Theme.bgSurface
+                border.color: Theme.accent
                 border.width: 2
 
                 Row {
@@ -737,11 +752,11 @@ PanelWindow {
                             width: 36
                             height: 34
                             radius: Theme.r(10)
-                            color: root.activeTool === modelData.id ? "#a7c080" : "#323c41"
+                            color: root.activeTool === modelData.id ? Theme.accent : Theme.bgPill
                             Text {
                                 anchors.centerIn: parent
                                 text: modelData.icon
-                                color: root.activeTool === modelData.id ? "#232a2e" : "#d3c6aa"
+                                color: root.activeTool === modelData.id ? Theme.accentOn : Theme.fg
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 16
                             }
@@ -763,12 +778,12 @@ PanelWindow {
                         width: undoLbl.implicitWidth + 20
                         height: 34
                         radius: Theme.r(10)
-                        color: "#323c41"
+                        color: Theme.bgPill
                         Text {
                             id: undoLbl
                             anchors.centerIn: parent
                             text: "Отменить"
-                            color: "#dbbc7f"
+                            color: Theme.accentWarm
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.Bold
@@ -789,12 +804,12 @@ PanelWindow {
                         width: copyLbl.implicitWidth + 22
                         height: 34
                         radius: Theme.r(10)
-                        color: "#323c41"
+                        color: Theme.bgPill
                         Text {
                             id: copyLbl
                             anchors.centerIn: parent
                             text: "Копировать"
-                            color: "#d3c6aa"
+                            color: Theme.fg
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.Bold
@@ -815,12 +830,12 @@ PanelWindow {
                         width: saveLbl.implicitWidth + 22
                         height: 34
                         radius: Theme.r(10)
-                        color: "#a7c080"
+                        color: Theme.accent
                         Text {
                             id: saveLbl
                             anchors.centerIn: parent
                             text: "Сохранить"
-                            color: "#232a2e"
+                            color: Theme.accentOn
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.Bold
@@ -841,11 +856,11 @@ PanelWindow {
                         width: 34
                         height: 34
                         radius: Theme.r(10)
-                        color: "#323c41"
+                        color: Theme.bgPill
                         Text {
                             anchors.centerIn: parent
                             text: "✕"
-                            color: "#e67e80"
+                            color: Theme.danger
                             font.family: Theme.fontFamily
                             font.pixelSize: 14
                             font.weight: Font.Bold

@@ -55,6 +55,19 @@ ShellRoot {
         }
     }
 
+    Process {
+        id: primaryMonInit
+        running: true
+        command: ["sh", "-c", "cat ~/.local/state/qs-primary-monitor 2>/dev/null || true"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var pm = text.trim();
+                if (pm) Theme.primaryMonitor = pm;
+                else if (Quickshell.screens && Quickshell.screens.length > 0) Theme.primaryMonitor = Quickshell.screens[0].name;
+            }
+        }
+    }
+
     ScreenFrame {}
 
     TopBar {

@@ -1,8 +1,16 @@
 pragma Singleton
 import QtQuick
+import Quickshell
 
 QtObject {
     property bool showFrame: true
+    property string primaryMonitor: ""
+    function primaryScreen() {
+        var sc = Quickshell.screens;
+        if (!sc || sc.length === 0) return null;
+        for (var i = 0; i < sc.length; i++) if (sc[i].name === primaryMonitor) return sc[i];
+        return sc[0];
+    }
     property string panelStyle: "frame" // "frame" | "panel" | "bubbles"
     property bool dockPinned: false
     property string currentTheme: "everforest"

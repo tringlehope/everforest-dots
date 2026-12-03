@@ -210,7 +210,7 @@ backup_and_copy_configs() {
     mkdir -p "$HOME/.config"         "$HOME/.local/share/wallpapers/Everforest"         "$HOME/.local/share/wallpapers/Catppuccin Macchiato"         "$HOME/.local/share/wallpapers/Graphite"         "$HOME/.local/share/wallpapers/Windows 7"         "$HOME/Скриншоты"         "$HOME/.local/state"
 
     local backed_up=0
-    for d in hypr quickshell gtk-3.0 gtk-4.0 qt6ct kitty fish fontconfig; do
+    for d in hypr quickshell gtk-3.0 gtk-4.0 qt6ct kitty fish fontconfig starship-themes; do
         if [ -e "$REPO_DIR/config/$d" ]; then
             if [ -e "$HOME/.config/$d" ]; then
                 mkdir -p "$BACKUP_DIR"

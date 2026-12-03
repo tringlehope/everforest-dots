@@ -218,6 +218,7 @@ Scope {
 
     // Меню приложений
     PanelWindow {
+        screen: Theme.primaryScreen()
         visible: menuCard.anchors.verticalCenterOffset < 640 || launcherRoot.open
         exclusiveZone: -1
         anchors { top: true; bottom: true; left: true; right: true }
@@ -456,6 +457,7 @@ Scope {
 
     // Отдельное компактное окно для нижнего дока (может быть закреплено на экране)
     PanelWindow {
+        screen: Theme.primaryScreen()
         id: dockWin
         readonly property bool shouldShow: (launcherRoot.open || launcherRoot.pinned) && launcherRoot.runningClients.length > 0
         visible: dockTrans.y < 94 || shouldShow
@@ -575,6 +577,7 @@ Scope {
     }
 
     PanelWindow {
+        screen: Theme.primaryScreen()
         id: ctxWin
         visible: launcherRoot.ctxOpen
         exclusiveZone: -1

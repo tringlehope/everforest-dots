@@ -7,6 +7,7 @@ import Quickshell.Io
 import ".."
 
 PanelWindow {
+        screen: Theme.primaryScreen()
     id: win
     property bool open: false
     property int currentTab: 0
@@ -90,6 +91,81 @@ PanelWindow {
         selScale = m.scale;
     }
 
+    function writeWorkspacesLua(primaryName) {
+        var secName = "";
+        for (var i = 0; i < monitors.length; i++) {
+            if (monitors[i].name !== primaryName) { secName = monitors[i].name; break; }
+        }
+        var q = String.fromCharCode(34);
+        var nl = String.fromCharCode(10);
+        var wsLua = "";
+        for (var w = 1; w <= 9; w++) {
+            wsLua += "hl.workspace_rule({ workspace = " + q + w + q + ", monitor = " + q + primaryName + q + ", persistent = true" + (w === 1 ? ", default = true" : "") + " })" + nl;
+        }
+        if (secName !== "") {
+            wsLua += "hl.workspace_rule({ workspace = " + q + "name:0" + q + ", monitor = " + q + secName + q + ", persistent = true, default = true })" + nl;
+        }
+        var escWs = wsLua.replace(/'/g, "'\''");
+        var moveCmd = "";
+        for (var k = 1; k <= 9; k++) {
+            moveCmd += "hyprctl dispatch moveworkspacetomonitor " + k + " " + primaryName + " >/dev/null 2>&1; ";
+        }
+        if (secName !== "") {
+            moveCmd += "hyprctl dispatch moveworkspacetomonitor name:0 " + secName + " >/dev/null 2>&1; ";
+        }
+        Quickshell.execDetached(["sh", "-c",
+            "mkdir -p ~/.local/state && printf '%s' '" + primaryName + "' > ~/.local/state/qs-primary-monitor && " +
+            "printf '%s' '" + escWs + "' > ~/.config/hypr/workspaces.lua && " +
+            "hyprctl reload >/dev/null 2>&1; " + moveCmd
+        ]);
+    }
+
+    function setPrimaryMonitor(name) {
+        Theme.primaryMonitor = name;
+        writeWorkspacesLua(name);
+    }
+
+    function snapPosition(idx, nx, ny) {
+        if (monitors.length < 2) return { x: nx, y: ny };
+        var cur = monitors[idx];
+        var cw = cur.width, ch = cur.height;
+        var thr = 260;
+        var bestDx = thr + 1, bestX = nx;
+        var bestDy = thr + 1, bestY = ny;
+
+        for (var i = 0; i < monitors.length; i++) {
+            if (i === idx) continue;
+            var o = monitors[i];
+            var ow = o.width, oh = o.height;
+
+            // Магнетизм по горизонтали (стык в стык + выравнивание)
+            var xCands = [
+                o.x - cw,       // правый край к левому соседа
+                o.x + ow,       // левый край к правому соседа
+                o.x,            // левые края вровень
+                o.x + ow - cw   // правые края вровень
+            ];
+            for (var xi = 0; xi < xCands.length; xi++) {
+                var dx = Math.abs(nx - xCands[xi]);
+                if (dx < bestDx) { bestDx = dx; bestX = xCands[xi]; }
+            }
+
+            // Магнетизм по вертикали (стык в стык + выравнивание верх/низ/центр)
+            var yCands = [
+                o.y - ch,                   // нижний край к верхнему соседа
+                o.y + oh,                   // верхний край к нижнему соседа
+                o.y,                        // верхние края вровень
+                o.y + oh - ch,              // нижние края вровень
+                o.y + Math.round((oh - ch) / 2) // по центру
+            ];
+            for (var yi = 0; yi < yCands.length; yi++) {
+                var dy = Math.abs(ny - yCands[yi]);
+                if (dy < bestDy) { bestDy = dy; bestY = yCands[yi]; }
+            }
+        }
+        return { x: Math.round(bestX), y: Math.round(bestY) };
+    }
+
     function applyMonitors() {
         var luaLines = "";
         for (var i = 0; i < monitors.length; i++) {
@@ -101,6 +177,8 @@ PanelWindow {
         }
         var esc = luaLines.replace(/'/g, "'\\''");
         Quickshell.execDetached(["sh", "-c", "printf '%s' '" + esc + "' > ~/.config/hypr/monitors.lua && touch ~/.config/hypr/hyprland.lua"]);
+        var pm = Theme.primaryMonitor || (monitors.length > 0 ? monitors[0].name : "");
+        if (pm !== "") writeWorkspacesLua(pm);
         win.dirty = false;
     }
 
@@ -286,6 +364,7 @@ PanelWindow {
                                 required property var modelData
                                 required property int index
                                 readonly property bool isSel: win.selectedMonIdx === index
+                                readonly property bool isPri: (Theme.primaryMonitor ? modelData.name === Theme.primaryMonitor : index === 0)
                                 readonly property real uiScale: 0.045
 
                                 x: 110 + modelData.x * uiScale
@@ -302,12 +381,12 @@ PanelWindow {
                                     spacing: 2
                                     Text {
                                         Layout.alignment: Qt.AlignHCenter
-                                        text: modelData.name
+                                        text: (parent.parent.isPri ? "★ " : "") + modelData.name
                                         font.family: Theme.fontFamily; font.pixelSize: 11; font.weight: Font.Bold; color: Theme.fg
                                     }
                                     Text {
                                         Layout.alignment: Qt.AlignHCenter
-                                        text: Math.round(modelData.x) + ", " + Math.round(modelData.y)
+                                        text: (parent.parent.isPri ? "Главный" : "Стол 0") + " • " + Math.round(modelData.x) + ", " + Math.round(modelData.y)
                                         font.family: Theme.fontFamily; font.weight: Font.Bold; font.pixelSize: 9; color: Theme.fgMuted
                                     }
                                 }
@@ -327,13 +406,54 @@ PanelWindow {
                                     }
                                     onReleased: {
                                         var list = win.monitors.slice();
-                                        var nx = Math.round((parent.x - 110) / parent.uiScale / 10) * 10;
-                                        var ny = Math.round((parent.y - 38) / parent.uiScale / 10) * 10;
-                                        if (nx !== list[index].x || ny !== list[index].y) win.dirty = true;
-                                        list[index].x = nx;
-                                        list[index].y = ny;
+                                        var rawX = Math.round((parent.x - 110) / parent.uiScale / 10) * 10;
+                                        var rawY = Math.round((parent.y - 38) / parent.uiScale / 10) * 10;
+                                        var snapped = win.snapPosition(index, rawX, rawY);
+                                        if (snapped.x !== list[index].x || snapped.y !== list[index].y) win.dirty = true;
+                                        list[index].x = snapped.x;
+                                        list[index].y = snapped.y;
                                         win.monitors = list;
                                     }
+                                }
+                            }
+                        }
+                    }
+
+                    // Главный монитор
+                    Rectangle {
+                        visible: win.currentTab === 0 && win.monitors.length > 0
+                        Layout.fillWidth: true
+                        implicitHeight: 42
+                        radius: Theme.r(14)
+                        readonly property bool isCurPri: win.monitors.length > win.selectedMonIdx && (Theme.primaryMonitor ? win.monitors[win.selectedMonIdx].name === Theme.primaryMonitor : win.selectedMonIdx === 0)
+                        color: isCurPri ? Theme.bgElevated : (priMa.containsMouse ? Theme.bgPillHover : Theme.bgPill)
+                        border.color: isCurPri ? Theme.accent : Theme.borderSubtle
+                        border.width: isCurPri ? 2 : 1
+                        Behavior on color { ColorAnimation { duration: 140 } }
+
+                        RowLayout {
+                            anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
+                            Text {
+                                text: parent.parent.isCurPri ? "★ Главный монитор (столы 1–9)" : "Сделать главным монитором"
+                                font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Bold
+                                color: parent.parent.isCurPri ? Theme.accent : Theme.fg
+                            }
+                            Item { Layout.fillWidth: true }
+                            Text {
+                                visible: !parent.parent.isCurPri && win.monitors.length > 1
+                                text: "Сейчас здесь стол 0"
+                                font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fgMuted
+                            }
+                        }
+
+                        MouseArea {
+                            id: priMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: parent.isCurPri ? Qt.ArrowCursor : Qt.PointingHandCursor
+                            onClicked: {
+                                if (!parent.isCurPri && win.monitors.length > win.selectedMonIdx) {
+                                    win.setPrimaryMonitor(win.monitors[win.selectedMonIdx].name);
                                 }
                             }
                         }

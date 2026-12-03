@@ -8,6 +8,7 @@ import "../components"
 import ".."
 
 PanelWindow {
+        screen: Theme.primaryScreen()
     id: win
     property bool open: false
     property string page: "main" // "main" | "net" | "bt"

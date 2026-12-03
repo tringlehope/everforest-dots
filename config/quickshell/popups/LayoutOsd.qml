@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import ".."
 
 PanelWindow {
+        screen: Theme.primaryScreen()
     id: osd
     property bool showing: false
     property string currentLayout: "EN"

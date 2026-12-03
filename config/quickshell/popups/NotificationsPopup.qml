@@ -7,6 +7,7 @@ import Quickshell.Services.Notifications
 import ".."
 
 PanelWindow {
+        screen: Theme.primaryScreen()
     id: win
     property bool open: false
     property bool dnd: false

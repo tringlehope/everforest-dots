@@ -9,6 +9,7 @@ import "../components"
 import ".."
 
 PanelWindow {
+        screen: Theme.primaryScreen()
     id: win
     property bool open: false
     property int tabIndex: 0

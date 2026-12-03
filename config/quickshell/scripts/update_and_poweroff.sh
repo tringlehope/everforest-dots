@@ -22,7 +22,7 @@ if [ -d "$REPO/.git" ]; then
     git -C "$REPO" pull --ff-only || echo "[!] Пропущен git pull (есть локальные изменения)"
     BACKUP="$HOME/.config-backup-auto"
     mkdir -p "$BACKUP"
-    for d in hypr quickshell gtk-3.0 gtk-4.0 qt6ct kitty fish fontconfig; do
+    for d in hypr quickshell gtk-3.0 gtk-4.0 qt6ct kitty fish fontconfig starship-themes; do
         if [ -d "$REPO/config/$d" ]; then
             [ -d "$HOME/.config/$d" ] && mkdir -p "$BACKUP/$d" && cp -af "$HOME/.config/$d/." "$BACKUP/$d/"
             mkdir -p "$HOME/.config/$d"

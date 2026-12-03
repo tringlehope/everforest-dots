@@ -17,6 +17,8 @@ for i = 1, 9 do
     hl.bind(mainMod .. " + " .. i,           hl.dsp.focus({ workspace = i }))
     hl.bind(mainMod .. " + SHIFT + " .. i,   hl.dsp.window.move({ workspace = i }))
 end
+hl.bind(mainMod .. " + 0",           hl.dsp.focus({ workspace = "name:0" }))
+hl.bind(mainMod .. " + SHIFT + 0",   hl.dsp.window.move({ workspace = "name:0" }))
 
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
