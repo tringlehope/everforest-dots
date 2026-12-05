@@ -25,3 +25,6 @@ hl.window_rule({
     match = { class = ".*" },
     suppress_event = "maximize",
 })
+
+pcall(require, "floating_apps")
+pcall(require, "theme_override")

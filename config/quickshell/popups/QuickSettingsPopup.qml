@@ -17,6 +17,13 @@ PanelWindow {
     property bool scrollingLayout: false
     property bool dockPinned: false
 
+    function toggleBluetooth() {
+        var on = !(Bluetooth.defaultAdapter?.enabled ?? false);
+        if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = on;
+        Quickshell.execDetached(["sh", "-c", on ? "rfkill unblock bluetooth; bluetoothctl power on" : "bluetoothctl power off; rfkill block bluetooth"]);
+    }
+
+
     // Состояние сети
     property bool ethConnected: false
     property bool wifiEnabled: false
@@ -357,7 +364,7 @@ PanelWindow {
                                 id: btM
                                 cursorShape: Qt.PointingHandCursor
                                 anchors.fill: parent; hoverEnabled: true
-                                onClicked: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled
+                                onClicked: win.toggleBluetooth()
                             }
                         }
 
@@ -1030,8 +1037,7 @@ PanelWindow {
                     TogglePill {
                         checked: btCol.btEnabled
                         onToggled: {
-                            if (Bluetooth.defaultAdapter)
-                                Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled;
+                            win.toggleBluetooth();
                         }
                     }
                 }

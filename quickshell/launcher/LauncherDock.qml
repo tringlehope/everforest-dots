@@ -18,6 +18,29 @@ Scope {
     property bool hoverShow: false
     property string searchText: ""
     property bool gridView: false
+    property string searchEngine: ""
+    property var urgentAddrs: ({})
+    property bool urgentShow: false
+    property double urgentStartMs: 0
+
+    function launchSearchEngine() {
+        var q = launcherRoot.searchText.trim();
+        var url = "";
+        if (launcherRoot.searchEngine === "google") {
+            url = q.length > 0 ? ("https://www.google.com/search?q=" + encodeURIComponent(q)) : "https://www.google.com";
+        } else if (launcherRoot.searchEngine === "youtube") {
+            url = q.length > 0 ? ("https://www.youtube.com/results?search_query=" + encodeURIComponent(q)) : "https://www.youtube.com";
+        } else if (launcherRoot.searchEngine === "yandex") {
+            url = q.length > 0 ? ("https://ya.ru/search/?text=" + encodeURIComponent(q)) : "https://ya.ru";
+        }
+        if (url.length > 0) {
+            Quickshell.execDetached(["xdg-open", url]);
+            launcherRoot.searchEngine = "";
+            launcherRoot.searchText = "";
+            searchInput.text = "";
+            launcherRoot.open = false;
+        }
+    }
 
     readonly property var filteredApps: {
         var q1 = launcherRoot.searchText.trim().toLowerCase();
@@ -47,11 +70,18 @@ Scope {
     }
 
     function launchFirst() {
+        if (launcherRoot.searchEngine !== "") {
+            launcherRoot.launchSearchEngine();
+            return;
+        }
         var list = launcherRoot.filteredApps;
         if (list && list.length > 0) {
             var app = list[0];
             var appId = app.id;
             app.execute();
+            launcherRoot.searchEngine = "";
+            launcherRoot.searchText = "";
+            searchInput.text = "";
             launcherRoot.open = false;
             launcherRoot.recordLaunch(appId);
         }
@@ -411,10 +441,57 @@ Scope {
         }
     }
 
+    Timer {
+        id: urgentIdleTimer
+        interval: 8000
+        onTriggered: {
+            launcherRoot.urgentAddrs = ({});
+            launcherRoot.urgentShow = false;
+        }
+    }
+
     Connections {
         target: Hyprland
         function onRawEvent(event) {
-            if (launcherRoot.pinned || launcherRoot.open || launcherRoot.hoverShow) clientsProc.running = true;
+            var ev = event.name || "";
+            var raw = (event.data || "").trim();
+            if (ev === "urgent" && raw.length > 0) {
+                var norm = raw.indexOf("0x") === 0 ? raw : ("0x" + raw);
+                var u = Object.assign({}, launcherRoot.urgentAddrs);
+                u[norm] = true;
+                launcherRoot.urgentAddrs = u;
+                launcherRoot.urgentShow = true;
+                launcherRoot.urgentStartMs = Date.now();
+                urgentIdleTimer.restart();
+                clientsProc.running = true;
+                return;
+            }
+            if (ev === "activewindowv2" && launcherRoot.urgentShow) {
+                var act = raw.indexOf("0x") === 0 ? raw : ("0x" + raw);
+                if (launcherRoot.urgentAddrs[act] || (Date.now() - launcherRoot.urgentStartMs > 600)) {
+                    launcherRoot.urgentAddrs = ({});
+                    launcherRoot.urgentShow = false;
+                    urgentIdleTimer.stop();
+                }
+            } else if (ev === "workspacev2" && launcherRoot.urgentShow && (Date.now() - launcherRoot.urgentStartMs > 600)) {
+                launcherRoot.urgentAddrs = ({});
+                launcherRoot.urgentShow = false;
+                urgentIdleTimer.stop();
+            } else if (ev === "closewindow" && raw.length > 0) {
+                var cl = raw.indexOf("0x") === 0 ? raw : ("0x" + raw);
+                if (launcherRoot.urgentAddrs[cl]) {
+                    var u2 = Object.assign({}, launcherRoot.urgentAddrs);
+                    delete u2[cl];
+                    launcherRoot.urgentAddrs = u2;
+                    if (Object.keys(u2).length === 0) {
+                        launcherRoot.urgentShow = false;
+                        urgentIdleTimer.stop();
+                    }
+                }
+            }
+            if (launcherRoot.pinned || launcherRoot.open || launcherRoot.hoverShow || launcherRoot.urgentShow) {
+                clientsProc.running = true;
+            }
         }
     }
     Timer {
@@ -549,7 +626,9 @@ Scope {
 
     onOpenChanged: {
         if (open) {
+            searchEngine = "";
             searchText = "";
+            searchInput.text = "";
             searchInput.forceActiveFocus();
             clientsProc.running = true;
             freqRead.running = true;
@@ -659,21 +738,90 @@ Scope {
 
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8
-                            Text { text: "\uf002"; font.family: Theme.iconFont; font.pixelSize: 13; color: Theme.fgMuted }
+                            Text {
+                                visible: launcherRoot.searchEngine === ""
+                                text: "\uf002"
+                                font.family: Theme.iconFont; font.pixelSize: 13; color: Theme.fgMuted
+                            }
+                            Rectangle {
+                                visible: launcherRoot.searchEngine !== ""
+                                implicitWidth: engRow.implicitWidth + 14
+                                implicitHeight: 24
+                                radius: Theme.r(8)
+                                color: engMouse.containsMouse ? Theme.accentWarm : Theme.accent
+                                Behavior on color { ColorAnimation { duration: 150 } }
+                                RowLayout {
+                                    id: engRow
+                                    anchors.centerIn: parent
+                                    spacing: 5
+                                    Text {
+                                        text: launcherRoot.searchEngine === "google" ? "\uf1a0" : (launcherRoot.searchEngine === "youtube" ? "\uf16a" : "Я")
+                                        font.family: launcherRoot.searchEngine === "yandex" ? Theme.fontFamily : Theme.iconFont
+                                        font.weight: Font.Black
+                                        font.pixelSize: 13
+                                        color: Theme.accentOn
+                                    }
+                                    Text {
+                                        text: launcherRoot.searchEngine === "google" ? "Google" : (launcherRoot.searchEngine === "youtube" ? "YouTube" : "Яндекс")
+                                        font.family: Theme.fontFamily
+                                        font.weight: Font.Bold
+                                        font.pixelSize: 11
+                                        color: Theme.accentOn
+                                    }
+                                }
+                                MouseArea {
+                                    id: engMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        launcherRoot.searchEngine = "";
+                                        searchInput.forceActiveFocus();
+                                    }
+                                }
+                            }
                             TextInput {
                                 id: searchInput
                                 Layout.fillWidth: true
                                 text: launcherRoot.searchText
-                                onTextChanged: launcherRoot.searchText = text
+                                onTextChanged: {
+                                    if (launcherRoot.searchEngine === "") {
+                                        var mG = text.match(/^\s*([gGпП])\s+(.*)$/);
+                                        if (mG) {
+                                            launcherRoot.searchEngine = "google";
+                                            searchInput.text = mG[2];
+                                            return;
+                                        }
+                                        var mY = text.match(/^\s*([yYнН])\s+(.*)$/);
+                                        if (mY) {
+                                            launcherRoot.searchEngine = "youtube";
+                                            searchInput.text = mY[2];
+                                            return;
+                                        }
+                                        var mZ = text.match(/^\s*([zZяЯ])\s+(.*)$/);
+                                        if (mZ) {
+                                            launcherRoot.searchEngine = "yandex";
+                                            searchInput.text = mZ[2];
+                                            return;
+                                        }
+                                    }
+                                    launcherRoot.searchText = text;
+                                }
                                 font.family: Theme.fontFamily; font.weight: Font.Bold; font.pixelSize: 13
                                 color: Theme.fg
                                 selectByMouse: true
                                 Keys.onEscapePressed: launcherRoot.open = false
+                                Keys.onPressed: (event) => {
+                                    if (event.key === Qt.Key_Backspace && searchInput.text.length === 0 && launcherRoot.searchEngine !== "") {
+                                        launcherRoot.searchEngine = "";
+                                        event.accepted = true;
+                                    }
+                                }
                                 Keys.onReturnPressed: (event) => { launcherRoot.launchFirst(); event.accepted = true; }
                                 Keys.onEnterPressed: (event) => { launcherRoot.launchFirst(); event.accepted = true; }
                                 Text {
                                     visible: !parent.text
-                                    text: "Поиск..."
+                                    text: launcherRoot.searchEngine === "google" ? "Поиск в Google..." : (launcherRoot.searchEngine === "youtube" ? "Поиск в YouTube..." : (launcherRoot.searchEngine === "yandex" ? "Поиск в Яндексе..." : "Поиск..."))
                                     font.family: Theme.fontFamily; font.weight: Font.Bold; font.pixelSize: 13
                                     color: Theme.fgMuted
                                 }
@@ -892,7 +1040,7 @@ Scope {
     PanelWindow {
         screen: Theme.primaryScreen()
         id: dockWin
-        readonly property bool shouldShow: (launcherRoot.open || launcherRoot.pinned || launcherRoot.hoverShow) && (launcherRoot.pinned || launcherRoot.dockItems.length > 0)
+        readonly property bool shouldShow: (launcherRoot.open || launcherRoot.pinned || launcherRoot.hoverShow || launcherRoot.urgentShow) && (launcherRoot.pinned || launcherRoot.dockItems.length > 0)
         visible: dockTrans.y < 112 || shouldShow
         exclusiveZone: launcherRoot.pinned ? 90 : -1
         anchors { bottom: true }
@@ -944,6 +1092,7 @@ Scope {
                         address: src.address || "",
                         isRunning: src.isRunning === true,
                         isFocused: src.isFocused === true,
+                        isUrgent: !src.isSeparator && (launcherRoot.urgentAddrs[src.address] === true),
                         isPinned: src.isPinned === true,
                         isSeparator: src.isSeparator === true
                     });
@@ -954,6 +1103,8 @@ Scope {
                     if (cur.address !== (src.address || "")) dockModel.setProperty(j, "address", src.address || "");
                     if (cur.isRunning !== (src.isRunning === true)) dockModel.setProperty(j, "isRunning", src.isRunning === true);
                     if (cur.isFocused !== (src.isFocused === true)) dockModel.setProperty(j, "isFocused", src.isFocused === true);
+                    var urg = !src.isSeparator && (launcherRoot.urgentAddrs[src.address] === true);
+                    if (cur.isUrgent !== urg) dockModel.setProperty(j, "isUrgent", urg);
                     if (cur.isPinned !== (src.isPinned === true)) dockModel.setProperty(j, "isPinned", src.isPinned === true);
                     if (cur.isSeparator !== (src.isSeparator === true)) dockModel.setProperty(j, "isSeparator", src.isSeparator === true);
                 }
@@ -964,6 +1115,7 @@ Scope {
         Connections {
             target: launcherRoot
             function onDockItemsChanged() { dockWin.syncDockModel(); }
+            function onUrgentAddrsChanged() { dockWin.syncDockModel(); }
         }
 
         Rectangle {
@@ -1103,6 +1255,7 @@ Scope {
                         readonly property bool isSep: model.isSeparator === true
                         readonly property bool isFocused: !isSep && model.isFocused === true
                         readonly property bool isRunning: !isSep && model.isRunning === true
+                        readonly property bool isUrgent: !isSep && model.isUrgent === true
                         implicitWidth: isSep ? 10 : 60
                         implicitHeight: 60
                         width: implicitWidth
@@ -1137,14 +1290,30 @@ Scope {
                         }
 
                         Item {
+                            id: iconWrap
                             visible: !dockTile.isSep
                             anchors.centerIn: parent
                             width: 46; height: 46
+                            property real bounceY: 0
                             scale: dockItemMouse.pressed ? 0.90 : (dockItemMouse.containsMouse ? 1.45 : 1.0)
                             Behavior on scale { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
-                            transform: Translate {
-                                y: dockItemMouse.containsMouse ? -11 : 0
-                                Behavior on y { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                            transform: [
+                                Translate {
+                                    y: dockItemMouse.containsMouse ? -11 : 0
+                                    Behavior on y { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                                },
+                                Translate {
+                                    y: iconWrap.bounceY
+                                }
+                            ]
+                            SequentialAnimation {
+                                id: bounceAnim
+                                running: dockTile.isUrgent && !dockItemMouse.containsMouse
+                                loops: Animation.Infinite
+                                onRunningChanged: if (!running) iconWrap.bounceY = 0
+                                NumberAnimation { target: iconWrap; property: "bounceY"; to: -16; duration: 180; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: iconWrap; property: "bounceY"; to: 0; duration: 240; easing.type: Easing.OutBounce }
+                                PauseAnimation { duration: 180 }
                             }
 
                             Image {
@@ -1175,7 +1344,7 @@ Scope {
                             width: dockTile.isFocused ? 20 : (dockTile.isRunning ? 8 : 0)
                             height: 3
                             radius: Theme.r(2)
-                            color: dockTile.isFocused ? Theme.accent : Theme.fgMuted
+                            color: dockTile.isUrgent ? Theme.accentWarm : (dockTile.isFocused ? Theme.accent : Theme.fgMuted)
                             Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                         }
 

@@ -175,6 +175,25 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "dock"
+        function togglePin(): void {
+            var next = !Theme.dockPinned;
+            Theme.dockPinned = next;
+            qsPopup.dockPinned = next;
+            Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.local/state && printf '%s' '" + (next ? "1" : "0") + "' > ~/.local/state/qs-dock-pinned"]);
+        }
+    }
+
+    IpcHandler {
+        target: "layout"
+        function toggle(): void {
+            var next = !qsPopup.scrollingLayout;
+            qsPopup.scrollingLayout = next;
+            Quickshell.execDetached(["hyprctl", "eval", "hl.config({ general = { layout = '" + (next ? "scrolling" : "dwindle") + "' } })"]);
+        }
+    }
+
+    IpcHandler {
         target: "launcher"
         function toggle(): void {
             var next = !launcherDock.open;

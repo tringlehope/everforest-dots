@@ -9,6 +9,8 @@ hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("~/.config/hypr/toggle_float_sync.sh"
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch exit"))
 
 hl.bind("SUPER + W", hl.dsp.exec_cmd("qs ipc call launcher toggle"))
+hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("qs ipc call layout toggle"))
+hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("qs ipc call dock togglePin"))
 
 hl.bind(mainMod .. " + mouse_down", hl.dsp.exec_cmd("~/.config/hypr/ws_step.sh 1"))
 hl.bind(mainMod .. " + mouse_up",   hl.dsp.exec_cmd("~/.config/hypr/ws_step.sh -1"))

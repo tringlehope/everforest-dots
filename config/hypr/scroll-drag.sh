@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+hyprctl getoption general:layout | grep -q scrolling || exit 0
 rm -f /tmp/hypr-scroll-stop
 prev_x=$(hyprctl cursorpos -j | python3 -c "import sys,json; print(json.load(sys.stdin)['x'])")
 while [ ! -f /tmp/hypr-scroll-stop ]; do

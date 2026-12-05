@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 QtObject {
     property bool showFrame: true
@@ -13,8 +14,9 @@ QtObject {
     }
     property string panelStyle: "frame" // "frame" | "panel" | "bubbles"
     property bool dockPinned: false
+    property bool dockAutoShow: true
     property string currentTheme: "everforest"
-    readonly property bool isWin7: currentTheme === "win7"
+    readonly property bool isWin7: false
 
     function r(val) { return isWin7 ? 0 : val; }
 
@@ -40,16 +42,55 @@ QtObject {
             accent: "#d4d4d4", accentWarm: "#b4b4b4", accentOn: "#181818", borderSubtle: "#3e3e3e", danger: "#e06c75",
             hyprActive: "d4d4d4", hyprInactive: "3e3e3e", gtkTheme: "Graphite-Dark"
         },
-        "win7": {
-            folder: "Windows 7",
-            bgFrame: "#99dceeff", bgSurface: "#b8eaf4fc", bgPill: "#99c4e0f7", bgPillHover: "#cc96cbf5", bgElevated: "#cc7cbcf2",
-            fg: "#101c28", fgMuted: "#344e68", fgDim: "#56728d",
-            accent: "#2b8ae6", accentWarm: "#3399ff", accentOn: "#ffffff", borderSubtle: "#ccffffff", danger: "#d9384a",
-            hyprActive: "66b8ff", hyprInactive: "aacce6", gtkTheme: "GTKAero"
+        "adaptive": {
+            folder: "Adaptive",
+            bgFrame: "#1f1b1b", bgSurface: "#292424", bgPill: "#332d2d", bgPillHover: "#423a3a", bgElevated: "#3b3333",
+            fg: "#e6dada", fgMuted: "#9e9494", fgDim: "#706969",
+            accent: "#d18888", accentWarm: "#dbc68f", accentOn: "#141618", borderSubtle: "#524949", danger: "#e67e80",
+            hyprActive: "d18888", hyprInactive: "524949", gtkTheme: "Graphite-Dark"
         }
     })
 
-    readonly property var p: palettes[currentTheme] || palettes["everforest"]
+    property var adaptivePalette: ({
+        folder: "Adaptive",
+        bgFrame: "#1f1b1b", bgSurface: "#292424", bgPill: "#332d2d", bgPillHover: "#423a3a", bgElevated: "#3b3333",
+        fg: "#e6dada", fgMuted: "#9e9494", fgDim: "#706969",
+        accent: "#d18888", accentWarm: "#dbc68f", accentOn: "#141618", borderSubtle: "#524949", danger: "#e67e80",
+        hyprActive: "d18888", hyprInactive: "524949", gtkTheme: "Graphite-Dark"
+    })
+
+    function applyHypr(pal) {
+        if (!pal) return;
+        var a = pal.hyprActive || "a7c080";
+        var b = pal.hyprInactive || "475258";
+        var mix = "";
+        for (var i = 0; i < 6; i += 2) {
+            var v = Math.round(parseInt(a.slice(i, i + 2), 16) * 0.45 + parseInt(b.slice(i, i + 2), 16) * 0.55);
+            mix += ("0" + v.toString(16)).slice(-2);
+        }
+        var hlCmd = "hl.config({ general = { border_size = 3, col = { active_border = 'rgb(" + mix + ")', inactive_border = 'rgb(" + b + ")' } }, decoration = { rounding = 18, active_opacity = 1.0, inactive_opacity = 1.0, blur = { enabled = true, size = 10, passes = 4, ignore_opacity = true, new_optimizations = true, xray = false, contrast = 1.05, brightness = 0.85, noise = 0.02 } } })";
+        Quickshell.execDetached(["hyprctl", "eval", hlCmd]);
+        Quickshell.execDetached(["sh", "-c", "printf '%s\n' \"$1\" > ~/.config/hypr/theme_override.lua", "_", hlCmd]);
+        Quickshell.execDetached([Quickshell.env("HOME") + "/.config/quickshell/scripts/set_gtk_theme.sh", pal.gtkTheme || "Graphite-Dark"]);
+        var bg = String(pal.bgFrame || "#232a2e").replace("#", "");
+        if (bg.length >= 6) {
+            if (bg.length === 8) bg = bg.slice(2);
+            var zr = parseInt(bg.slice(0, 2), 16);
+            var zg = parseInt(bg.slice(2, 4), 16);
+            var zb = parseInt(bg.slice(4, 6), 16);
+            var zRgba = "rgba(" + zr + ", " + zg + ", " + zb + ", 0.36)";
+            var zCss = "/* zen-tint-glass */\n:root {\n    --zen-main-browser-background: transparent !important;\n    --zen-themed-toolbar-bg-transparent: " + zRgba + " !important;\n    --zen-border-radius: 15px !important;\n}\n#zen-main-app-wrapper {\n    background-color: " + zRgba + " !important;\n}\n#navigator-toolbox,\n#zen-appcontent-navbar-wrapper,\n#nav-bar,\n#zen-appcontent-wrapper,\n#zen-tabbox-wrapper,\n#tabbrowser-tabbox,\n#tabbrowser-tabpanels,\n.browserSidebarContainer,\n.browserContainer,\n.browserStack {\n    background-color: transparent !important;\n    background-image: none !important;\n    box-shadow: none !important;\n}\n#zen-tabbox-wrapper,\n#tabbrowser-tabbox,\n#tabbrowser-tabpanels,\n.browserSidebarContainer,\n.browserContainer,\n.browserStack,\n.browserStack > browser {\n    border-radius: 15px !important;\n    overflow: hidden !important;\n    outline: none !important;\n}\n";
+            Quickshell.execDetached(["sh", "-c", "mkdir -p \"$HOME/.config/zen/yxig28fb.Default (release)/chrome\" && printf '%s' \"$1\" > \"$HOME/.config/zen/yxig28fb.Default (release)/chrome/userChrome.css\"", "_", zCss]);
+        }
+    }
+
+    signal requestAdaptive(string wallPath)
+
+    function refreshAdaptive(wallPath) {
+        requestAdaptive(wallPath || "");
+    }
+
+    readonly property var p: currentTheme === "adaptive" ? adaptivePalette : (palettes[currentTheme] || palettes["everforest"])
     readonly property string wallpaperFolder: p.folder
 
     readonly property color bgFrame:      p.bgFrame

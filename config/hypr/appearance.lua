@@ -2,23 +2,33 @@ hl.config({
     debug = { vfr = true },
     general = {
         gaps_in          = 4,
-        gaps_out         = 8,
-        border_size      = 4,
+        gaps_out         = 5,
+        border_size     = 3,
         layout           = "dwindle",
         resize_on_border = true,
         col = {
-            active_border   = "rgb(a7c080)",
+            active_border   = "rgb(72836a)",
             inactive_border = "rgb(475258)",
         },
     },
 
     decoration = {
-        rounding         = 12,
+        rounding         = 18,
         rounding_power   = 2,
         active_opacity   = 1.0,
         inactive_opacity = 1.0,
         shadow = { enabled = false },
-        blur   = { enabled = false },
+        blur   = {
+            enabled           = true,
+            size              = 10,
+            passes            = 4,
+            ignore_opacity    = true,
+            new_optimizations = true,
+            xray              = false,
+            contrast          = 1.05,
+            brightness        = 0.85,
+            noise             = 0.02,
+        },
     },
 
     dwindle = {
@@ -32,6 +42,7 @@ hl.config({
 
     cursor = {
         no_hardware_cursors = true,
+        no_warps = true,
         warp_on_change_workspace = 0,
     },
 
@@ -46,6 +57,7 @@ hl.config({
         kb_layout     = "us,ru",
         kb_options    = "grp:alt_shift_toggle",
         follow_mouse  = 1,
+        mouse_refocus = false,
         accel_profile = "flat",
         sensitivity   = 0,
     },

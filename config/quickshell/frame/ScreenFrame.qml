@@ -5,7 +5,7 @@ import ".."
 
 Scope {
     id: root
-    readonly property int cornerR: Theme.radiusWindow + 8
+    readonly property int cornerR: 23
 
     PanelWindow {
         screen: Theme.primaryScreen()

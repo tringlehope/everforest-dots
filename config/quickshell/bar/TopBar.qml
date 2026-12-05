@@ -27,7 +27,7 @@ PanelWindow {
 
     anchors { left: true; right: true; top: true }
     implicitHeight: Theme.topBarHeight
-    exclusiveZone: (Theme.showFrame || Theme.panelStyle === "panel") ? Theme.topBarHeight : (Theme.topBarHeight - 8)
+    exclusiveZone: (Theme.showFrame || Theme.panelStyle === "panel") ? Theme.topBarHeight : (Theme.topBarHeight - 5)
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "qs-bar"
@@ -135,6 +135,7 @@ PanelWindow {
             spacing: 6
 
             Item {
+                visible: !Theme.dockPinned
                 implicitWidth: 31
                 Layout.fillHeight: true
 
@@ -191,7 +192,8 @@ PanelWindow {
                 }
 
                 RowLayout {
-                    id: wsRow
+                    id: wsBgRow
+                    z: 0
                     anchors.fill: parent
                     anchors.leftMargin: 5
                     anchors.rightMargin: 5
@@ -203,32 +205,85 @@ PanelWindow {
                             readonly property int wsId: index + 1
                             readonly property bool isActive: bar.activeWsId === wsId
                             readonly property bool hasWindows: bar.occupiedWs[String(wsId)] === true
+                            readonly property bool isHovered: wsRow.hoveredWs === wsId
+                            readonly property bool isPressed: wsRow.pressedWs === wsId
 
-                            implicitWidth: isActive ? 29 : 23
+                            implicitWidth: 25
                             Layout.fillHeight: true
 
                             Rectangle {
                                 anchors.centerIn: parent
                                 width: parent.width
                                 height: 23
-                                radius: Theme.r(wsItemMouse.pressed ? 5 : (wsItemMouse.containsMouse ? 12 : (parent.isActive ? 7 : 10)))
-                                scale: wsItemMouse.pressed ? 0.88 : (wsItemMouse.containsMouse ? 1.14 : 1.0)
-                                color: parent.isActive ? Theme.accentWarm : (wsItemMouse.pressed ? Theme.accentWarm : (wsItemMouse.containsMouse ? Theme.accent : (parent.hasWindows ? Theme.bgPillHover : "transparent")))
+                                radius: Theme.r(8)
+                                color: Theme.borderSubtle
+                                opacity: (hasWindows && !isActive) ? 1.0 : 0.0
+                                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            }
 
-                                Behavior on width { SpringAnimation { spring: 4.6; damping: 0.22; epsilon: 0.004 } }
-                                Behavior on radius { SpringAnimation { spring: 4.6; damping: 0.22; epsilon: 0.004 } }
-                                Behavior on scale { SpringAnimation { spring: 4.6; damping: 0.22; epsilon: 0.004 } }
-                                Behavior on color { ColorAnimation { duration: 150 } }
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: parent.width
+                                height: 23
+                                radius: Theme.r(isPressed ? 6 : 9)
+                                scale: isPressed ? 0.90 : (isHovered ? 1.04 : 1.0)
+                                color: Theme.accent
+                                opacity: (isHovered && !isActive) ? 0.9 : 0.0
+                                Behavior on radius { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                            }
+                        }
+                    }
+                }
 
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: wsId
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 13
-                                    font.weight: isActive ? Font.Bold : (hasWindows ? Font.Bold : Font.Bold)
-                                    color: (isActive || wsItemMouse.containsMouse || wsItemMouse.pressed) ? Theme.accentOn : (hasWindows ? Theme.fg : Theme.fgDim)
-                                    Behavior on color { ColorAnimation { duration: 150 } }
-                                }
+                Rectangle {
+                    id: wsIndicator
+                    z: 1
+                    readonly property Item activeItem: wsRep.itemAt(Math.max(0, Math.min(8, bar.activeWsId - 1)))
+                    visible: activeItem !== null
+                    x: activeItem ? (wsRow.x + activeItem.x) : 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: activeItem ? activeItem.width : 25
+                    height: 23
+                    radius: Theme.r(8)
+                    color: Theme.accentWarm
+                    Behavior on x { SpringAnimation { spring: 4.4; damping: 0.30; epsilon: 0.15 } }
+                    Behavior on width { SpringAnimation { spring: 4.4; damping: 0.30; epsilon: 0.15 } }
+                    Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                }
+
+                RowLayout {
+                    id: wsRow
+                    z: 2
+                    property int hoveredWs: 0
+                    property int pressedWs: 0
+                    anchors.fill: parent
+                    anchors.leftMargin: 5
+                    anchors.rightMargin: 5
+                    spacing: 2
+
+                    Repeater {
+                        id: wsRep
+                        model: 9
+                        delegate: Item {
+                            readonly property int wsId: index + 1
+                            readonly property bool isActive: bar.activeWsId === wsId
+                            readonly property bool hasWindows: bar.occupiedWs[String(wsId)] === true
+
+                            implicitWidth: 25
+                            Layout.fillHeight: true
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: wsId
+                                font.family: "Nunito"
+                                font.pixelSize: 13
+                                font.weight: Font.Black
+                                scale: wsItemMouse.pressed ? 0.88 : ((isActive || wsItemMouse.containsMouse) ? 1.06 : 1.0)
+                                color: (isActive || wsItemMouse.containsMouse || wsItemMouse.pressed) ? Theme.accentOn : (hasWindows ? Theme.fg : Theme.fgDim)
+                                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
                             }
 
                             MouseArea {
@@ -236,6 +291,11 @@ PanelWindow {
                                 id: wsItemMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
+                                onEntered: wsRow.hoveredWs = wsId
+                                onExited: if (wsRow.hoveredWs === wsId) wsRow.hoveredWs = 0
+                                onPressed: wsRow.pressedWs = wsId
+                                onReleased: if (wsRow.pressedWs === wsId) wsRow.pressedWs = 0
+                                onCanceled: if (wsRow.pressedWs === wsId) wsRow.pressedWs = 0
                                 onClicked: {
                                     wsDispatch.command = ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = " + wsId + " })"];
                                     wsDispatch.running = false;

@@ -293,6 +293,8 @@ PanelWindow {
                 save("/tmp/qs-shot-out.png")
                 if (root.exportAction === "copy") {
                     exportExecProc.command = ["sh", "-c", "wl-copy < /tmp/qs-shot-out.png"]
+                } else if (root.exportAction === "google") {
+                    exportExecProc.command = ["sh", "-c", "cp /tmp/qs-shot-out.png /tmp/qs-shot-lens.png && nohup ~/.config/quickshell/scripts/google_lens.sh /tmp/qs-shot-lens.png >/dev/null 2>&1 &"]
                 } else {
                     exportExecProc.command = ["sh", "-c", "mkdir -p \"$HOME/Скриншоты\" && cp /tmp/qs-shot-out.png \"$HOME/Скриншоты/screenshot-$(date +%Y%m%d-%H%M%S).png\""]
                 }
@@ -820,6 +822,32 @@ PanelWindow {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.runExport("copy")
+                        }
+                    }
+
+                    Rectangle {
+                        scale: animMa_google.pressed ? 0.93 : (animMa_google.containsMouse ? 1.05 : 1.0)
+                        Behavior on scale { SpringAnimation { spring: 4.2; damping: 0.26; epsilon: 0.005 } }
+                        Behavior on color { ColorAnimation { duration: 140 } }
+                        width: googleLbl.implicitWidth + 22
+                        height: 34
+                        radius: Theme.r(10)
+                        color: Theme.bgPill
+                        Text {
+                            id: googleLbl
+                            anchors.centerIn: parent
+                            text: "Загуглить"
+                            color: Theme.fg
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 13
+                            font.weight: Font.Bold
+                        }
+                        MouseArea {
+                            id: animMa_google
+                            hoverEnabled: true
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.runExport("google")
                         }
                     }
 

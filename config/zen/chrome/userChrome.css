@@ -1,0 +1,34 @@
+/* zen-tint-glass */
+:root {
+    --zen-main-browser-background: transparent !important;
+    --zen-themed-toolbar-bg-transparent: rgba(26, 26, 31, 0.36) !important;
+    --zen-border-radius: 15px !important;
+}
+#zen-main-app-wrapper {
+    background-color: rgba(26, 26, 31, 0.36) !important;
+}
+#navigator-toolbox,
+#zen-appcontent-navbar-wrapper,
+#nav-bar,
+#zen-appcontent-wrapper,
+#zen-tabbox-wrapper,
+#tabbrowser-tabbox,
+#tabbrowser-tabpanels,
+.browserSidebarContainer,
+.browserContainer,
+.browserStack {
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+#zen-tabbox-wrapper,
+#tabbrowser-tabbox,
+#tabbrowser-tabpanels,
+.browserSidebarContainer,
+.browserContainer,
+.browserStack,
+.browserStack > browser {
+    border-radius: 15px !important;
+    overflow: hidden !important;
+    outline: none !important;
+}

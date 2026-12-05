@@ -5,10 +5,12 @@ local fileManager = "nautilus"
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + C", hl.dsp.window.close())
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
-hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("~/.config/hypr/toggle_float_sync.sh"))
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch exit"))
 
 hl.bind("SUPER + W", hl.dsp.exec_cmd("qs ipc call launcher toggle"))
+hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("qs ipc call layout toggle"))
+hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("qs ipc call dock togglePin"))
 
 hl.bind(mainMod .. " + mouse_down", hl.dsp.exec_cmd("~/.config/hypr/ws_step.sh 1"))
 hl.bind(mainMod .. " + mouse_up",   hl.dsp.exec_cmd("~/.config/hypr/ws_step.sh -1"))
@@ -24,8 +26,20 @@ hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- Управление лентой Niri (scrolling) для Razer Basilisk V3
-hl.bind(mainMod .. " + mouse_left",  hl.dsp.layout("move -col"))
-hl.bind(mainMod .. " + mouse_right", hl.dsp.layout("move +col"))
+local lastSwap = 0
+local function swapOnce(dir)
+    return function()
+        local f = io.open("/proc/uptime", "r")
+        local now = f and tonumber(f:read("*a"):match("^([%d%.]+)")) or os.time()
+        if f then f:close() end
+        if now - lastSwap < 0.25 then return end
+        lastSwap = now
+        hl.dispatch(hl.dsp.focus({ direction = dir }))
+    end
+end
+
+hl.bind(mainMod .. " + mouse_left",  swapOnce("left"))
+hl.bind(mainMod .. " + mouse_right", swapOnce("right"))
 
 -- Плавное перетаскивание ленты зажатием Super + колёсико (средняя кнопка)
 hl.bind(mainMod .. " + mouse:274", hl.dsp.exec_cmd("~/.config/hypr/scroll-drag.sh"))

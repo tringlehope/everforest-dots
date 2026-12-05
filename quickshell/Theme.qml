@@ -72,6 +72,16 @@ QtObject {
         Quickshell.execDetached(["hyprctl", "eval", hlCmd]);
         Quickshell.execDetached(["sh", "-c", "printf '%s\n' \"$1\" > ~/.config/hypr/theme_override.lua", "_", hlCmd]);
         Quickshell.execDetached([Quickshell.env("HOME") + "/.config/quickshell/scripts/set_gtk_theme.sh", pal.gtkTheme || "Graphite-Dark"]);
+        var bg = String(pal.bgFrame || "#232a2e").replace("#", "");
+        if (bg.length >= 6) {
+            if (bg.length === 8) bg = bg.slice(2);
+            var zr = parseInt(bg.slice(0, 2), 16);
+            var zg = parseInt(bg.slice(2, 4), 16);
+            var zb = parseInt(bg.slice(4, 6), 16);
+            var zRgba = "rgba(" + zr + ", " + zg + ", " + zb + ", 0.36)";
+            var zCss = "/* zen-tint-glass */\n:root {\n    --zen-main-browser-background: transparent !important;\n    --zen-themed-toolbar-bg-transparent: " + zRgba + " !important;\n    --zen-border-radius: 15px !important;\n}\n#zen-main-app-wrapper {\n    background-color: " + zRgba + " !important;\n}\n#navigator-toolbox,\n#zen-appcontent-navbar-wrapper,\n#nav-bar,\n#zen-appcontent-wrapper,\n#zen-tabbox-wrapper,\n#tabbrowser-tabbox,\n#tabbrowser-tabpanels,\n.browserSidebarContainer,\n.browserContainer,\n.browserStack {\n    background-color: transparent !important;\n    background-image: none !important;\n    box-shadow: none !important;\n}\n#zen-tabbox-wrapper,\n#tabbrowser-tabbox,\n#tabbrowser-tabpanels,\n.browserSidebarContainer,\n.browserContainer,\n.browserStack,\n.browserStack > browser {\n    border-radius: 15px !important;\n    overflow: hidden !important;\n    outline: none !important;\n}\n";
+            Quickshell.execDetached(["sh", "-c", "mkdir -p \"$HOME/.config/zen/yxig28fb.Default (release)/chrome\" && printf '%s' \"$1\" > \"$HOME/.config/zen/yxig28fb.Default (release)/chrome/userChrome.css\"", "_", zCss]);
+        }
     }
 
     signal requestAdaptive(string wallPath)

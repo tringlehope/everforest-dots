@@ -241,7 +241,7 @@ PanelWindow {
                     }
 
                     Repeater {
-                        model: [{ icon: "\uf108", title: "Мониторы" }, { icon: "\uf00a", title: "Приложения" }, { icon: "\uf53f", title: "Внешний вид" }]
+                        model: [{ icon: "\uf108", title: "Мониторы" }, { icon: "\uf00a", title: "Приложения" }, { icon: "\uf53f", title: "Внешний вид" }, { icon: "\uf013", title: "Разное" }]
                         delegate: Rectangle {
                             Layout.fillWidth: true
                             implicitHeight: 38
@@ -294,7 +294,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         Text {
                             Layout.fillWidth: true
-                            text: win.currentTab === 0 ? "Мониторы" : (win.currentTab === 1 ? "Приложения" : "Внешний вид")
+                            text: win.currentTab === 0 ? "Мониторы" : (win.currentTab === 1 ? "Приложения" : (win.currentTab === 2 ? "Внешний вид" : "Разное"))
                             font.family: Theme.fontFamily; font.pixelSize: 16; font.weight: Font.Bold; color: Theme.fg
                         }
                         Rectangle {
@@ -320,6 +320,79 @@ PanelWindow {
                         visible: win.currentTab === 2
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                    }
+
+                    ColumnLayout {
+                        visible: win.currentTab === 3
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        spacing: 10
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: 56
+                            radius: Theme.r(16)
+                            color: Theme.bgPill
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 14
+                                anchors.rightMargin: 12
+                                spacing: 12
+
+                                Text {
+                                    text: ""
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: 15
+                                    color: Theme.accent
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Text {
+                                        text: "Выпрыгивание дока при наведении"
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 13
+                                        font.weight: Font.Bold
+                                        color: Theme.fg
+                                    }
+                                    Text {
+                                        text: "Показывать док при поднесении курсора к низу экрана"
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 11
+                                        color: Theme.fgMuted
+                                    }
+                                }
+                                Rectangle {
+                                    width: 46; height: 26; radius: Theme.r(13)
+                                    color: Theme.dockAutoShow ? Theme.accent : Theme.bgElevated
+                                    border.color: Theme.dockAutoShow ? Theme.accent : Theme.borderSubtle
+                                    border.width: 1
+                                    Behavior on color { ColorAnimation { duration: 150 } }
+
+                                    Rectangle {
+                                        width: 18; height: 18; radius: Theme.r(9)
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        x: Theme.dockAutoShow ? 24 : 4
+                                        color: Theme.dockAutoShow ? Theme.accentOn : Theme.fgMuted
+                                        Behavior on x { SpringAnimation { spring: 4.5; damping: 0.28; epsilon: 0.2 } }
+                                        Behavior on color { ColorAnimation { duration: 150 } }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            Theme.dockAutoShow = !Theme.dockAutoShow;
+                                            Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.local/state && printf '%s' " + (Theme.dockAutoShow ? "1" : "0") + " > ~/.local/state/qs-dock-autoshow"]);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Item { Layout.fillHeight: true }
                     }
 
                     // Уведомление о несохранённых настройках
