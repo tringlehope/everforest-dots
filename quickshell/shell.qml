@@ -35,6 +35,7 @@ ShellRoot {
                         ? "hl.config({ general = { border_size = 2, col = { active_border = 'rgb(" + pal.hyprActive + ")', inactive_border = 'rgb(" + pal.hyprInactive + ")' } }, decoration = { rounding = 0, active_opacity = 0.86, inactive_opacity = 0.78, blur = { enabled = true, size = 12, passes = 4, vibrancy = 0.25 } } })"
                         : "hl.config({ general = { border_size = 3, col = { active_border = 'rgb(" + (function(a,b){var o="";for(var i=0;i<6;i+=2){var v=Math.round(parseInt(a.slice(i,i+2),16)*0.45+parseInt(b.slice(i,i+2),16)*0.55);o+=("0"+v.toString(16)).slice(-2)}return o})(pal.hyprActive,pal.hyprInactive) + ")', inactive_border = 'rgb(" + pal.hyprInactive + ")' } }, decoration = { rounding = 18, active_opacity = 1.0, inactive_opacity = 1.0, blur = { enabled = true, size = 10, passes = 4, ignore_opacity = true, new_optimizations = true, xray = false, contrast = 1.05, brightness = 0.85, noise = 0.02 } } })";
                     Quickshell.execDetached(["hyprctl", "eval", hlCmd]);
+        Quickshell.execDetached(["sh", "-c", "printf '%s\n' \"$1\" > ~/.config/hypr/theme_override.lua", "_", hlCmd]);
                     Quickshell.execDetached([Quickshell.env("HOME") + "/.config/quickshell/scripts/set_gtk_theme.sh", pal.gtkTheme]);
                 }
             }

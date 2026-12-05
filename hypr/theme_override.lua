@@ -1,0 +1,1 @@
+hl.config({ general = { border_size = 3, col = { active_border = 'rgb(828282)', inactive_border = 'rgb(3e3e3e)' } }, decoration = { rounding = 18, active_opacity = 1.0, inactive_opacity = 1.0, blur = { enabled = true, size = 10, passes = 4, ignore_opacity = true, new_optimizations = true, xray = false, contrast = 1.05, brightness = 0.85, noise = 0.02 } } })

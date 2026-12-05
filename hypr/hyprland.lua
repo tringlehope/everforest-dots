@@ -27,3 +27,4 @@ hl.window_rule({
 })
 
 pcall(require, "floating_apps")
+pcall(require, "theme_override")
