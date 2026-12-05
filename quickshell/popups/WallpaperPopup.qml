@@ -141,6 +141,7 @@ PanelWindow {
                             onClicked: {
                                 var p = modelData.replace(/'/g, "'\\''");
                                 Quickshell.execDetached(["sh", "-c", "printf '%s' '" + p + "' > ~/.local/state/qs-wallpaper && pkill swaybg; swaybg -i '" + p + "' -m fill >/dev/null 2>&1 &"]);
+                                if (Theme.currentTheme === "adaptive") Theme.refreshAdaptive(modelData);
                             }
                         }
                     }

@@ -20,5 +20,5 @@ hl.window_rule({
     name = "dock-float-rynet_3",
     match = { class = "^(rynet)$" },
     float = true,
-    size = "2532 683",
+    size = "1149 917",
 })

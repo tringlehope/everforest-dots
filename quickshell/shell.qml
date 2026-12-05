@@ -21,22 +21,44 @@ ShellRoot {
     }
 
     Process {
+        id: adaptiveProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var obj = JSON.parse(text.trim());
+                    if (obj && obj.bgSurface) {
+                        Theme.adaptivePalette = obj;
+                        if (Theme.currentTheme === "adaptive") Theme.applyHypr(obj);
+                    }
+                } catch (e) {}
+            }
+        }
+    }
+
+    Connections {
+        target: Theme
+        function onRequestAdaptive(wallPath) {
+            var cmd = [Quickshell.env("HOME") + "/.config/quickshell/scripts/gen_adaptive_theme.py"];
+            if (wallPath && wallPath.length > 0) cmd.push(wallPath);
+            adaptiveProc.command = cmd;
+            adaptiveProc.running = false;
+            adaptiveProc.running = true;
+        }
+    }
+
+    Process {
         id: themeInit
         running: true
         command: ["sh", "-c", "cat ~/.local/state/qs-theme 2>/dev/null || echo everforest"]
         stdout: StdioCollector {
             onStreamFinished: {
                 var t = text.trim();
-                if (Theme.palettes[t]) {
+                if (t === "adaptive") {
+                    Theme.currentTheme = "adaptive";
+                    Theme.refreshAdaptive("");
+                } else if (Theme.palettes[t]) {
                     Theme.currentTheme = t;
-                    var pal = Theme.palettes[t];
-                    var isW7 = (t === "win7");
-                    var hlCmd = isW7
-                        ? "hl.config({ general = { border_size = 2, col = { active_border = 'rgb(" + pal.hyprActive + ")', inactive_border = 'rgb(" + pal.hyprInactive + ")' } }, decoration = { rounding = 0, active_opacity = 0.86, inactive_opacity = 0.78, blur = { enabled = true, size = 12, passes = 4, vibrancy = 0.25 } } })"
-                        : "hl.config({ general = { border_size = 3, col = { active_border = 'rgb(" + (function(a,b){var o="";for(var i=0;i<6;i+=2){var v=Math.round(parseInt(a.slice(i,i+2),16)*0.45+parseInt(b.slice(i,i+2),16)*0.55);o+=("0"+v.toString(16)).slice(-2)}return o})(pal.hyprActive,pal.hyprInactive) + ")', inactive_border = 'rgb(" + pal.hyprInactive + ")' } }, decoration = { rounding = 18, active_opacity = 1.0, inactive_opacity = 1.0, blur = { enabled = true, size = 10, passes = 4, ignore_opacity = true, new_optimizations = true, xray = false, contrast = 1.05, brightness = 0.85, noise = 0.02 } } })";
-                    Quickshell.execDetached(["hyprctl", "eval", hlCmd]);
-        Quickshell.execDetached(["sh", "-c", "printf '%s\n' \"$1\" > ~/.config/hypr/theme_override.lua", "_", hlCmd]);
-                    Quickshell.execDetached([Quickshell.env("HOME") + "/.config/quickshell/scripts/set_gtk_theme.sh", pal.gtkTheme]);
+                    Theme.applyHypr(Theme.palettes[t]);
                 }
             }
         }

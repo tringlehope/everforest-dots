@@ -18,16 +18,14 @@ Item {
         Theme.currentTheme = themeId;
         var pal = Theme.palettes[themeId];
         Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.local/state && printf '%s' '" + themeId + "' > ~/.local/state/qs-theme"]);
-        var isW7 = (themeId === "win7");
-        var hlCmd = isW7
-            ? "hl.config({ general = { border_size = 2, col = { active_border = 'rgb(" + pal.hyprActive + ")', inactive_border = 'rgb(" + pal.hyprInactive + ")' } }, decoration = { rounding = 0, active_opacity = 0.86, inactive_opacity = 0.78, blur = { enabled = true, size = 12, passes = 4, vibrancy = 0.25 } } })"
-            : "hl.config({ general = { border_size = 3, col = { active_border = 'rgb(" + (function(a,b){var o="";for(var i=0;i<6;i+=2){var v=Math.round(parseInt(a.slice(i,i+2),16)*0.45+parseInt(b.slice(i,i+2),16)*0.55);o+=("0"+v.toString(16)).slice(-2)}return o})(pal.hyprActive,pal.hyprInactive) + ")', inactive_border = 'rgb(" + pal.hyprInactive + ")' } }, decoration = { rounding = 18, active_opacity = 1.0, inactive_opacity = 1.0, blur = { enabled = true, size = 10, passes = 4, ignore_opacity = true, new_optimizations = true, xray = false, contrast = 1.05, brightness = 0.85, noise = 0.02 } } })";
-        Quickshell.execDetached(["hyprctl", "eval", hlCmd]);
-        Quickshell.execDetached(["sh", "-c", "printf '%s\n' \"$1\" > ~/.config/hypr/theme_override.lua", "_", hlCmd]);
-        Quickshell.execDetached([Quickshell.env("HOME") + "/.config/quickshell/scripts/set_gtk_theme.sh", pal.gtkTheme]);
-
-        var folder = pal.folder.replace(/'/g, "'\\''");
-        Quickshell.execDetached(["sh", "-c", "w=$(find \"$HOME/.local/share/wallpapers/" + folder + "\" -maxdepth 2 -type f \\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \\) | sort | head -n1); if [ -n \"$w\" ]; then printf '%s' \"$w\" > ~/.local/state/qs-wallpaper && pkill swaybg; swaybg -i \"$w\" -m fill >/dev/null 2>&1 & fi"]);
+        if (themeId === "adaptive") {
+            Quickshell.execDetached(["sh", "-c", "w=$(find \"$HOME/.local/share/wallpapers/Adaptive\" -maxdepth 2 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) | sort | head -n1); if [ -n \"$w\" ]; then printf '%s' \"$w\" > ~/.local/state/qs-wallpaper && pkill swaybg; swaybg -i \"$w\" -m fill >/dev/null 2>&1 & fi"]);
+            Theme.refreshAdaptive("");
+            return;
+        }
+        Theme.applyHypr(pal);
+        var folder = pal.folder.replace(/'/g, "'\''");
+        Quickshell.execDetached(["sh", "-c", "w=$(find \"$HOME/.local/share/wallpapers/" + folder + "\" -maxdepth 2 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) | sort | head -n1); if [ -n \"$w\" ]; then printf '%s' \"$w\" > ~/.local/state/qs-wallpaper && pkill swaybg; swaybg -i \"$w\" -m fill >/dev/null 2>&1 & fi"]);
     }
 
     ColumnLayout {
@@ -48,7 +46,7 @@ Item {
                     { id: "everforest",       name: "Everforest",       bg: "#2d353b", acc: "#a7c080", warm: "#dbbc7f" },
                     { id: "catppuccin-macchiato", name: "Catppuccin Macchiato", bg: "#24273a", acc: "#c6a0f6", warm: "#8aadf4" },
                     { id: "graphite",         name: "Graphite",         bg: "#222222", acc: "#d4d4d4", warm: "#9a9a9a" },
-                    { id: "win7",             name: "Windows 7",        bg: "#dceeff", acc: "#2b8ae6", warm: "#3399ff" }
+                    { id: "adaptive",         name: "Адаптивная",       bg: Theme.adaptivePalette.bgSurface, acc: Theme.adaptivePalette.accent, warm: Theme.adaptivePalette.accentWarm }
                 ]
 
                 delegate: Rectangle {
