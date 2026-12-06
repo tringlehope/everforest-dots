@@ -372,7 +372,7 @@ Scope {
 
     Process {
         id: clientsProc
-        command: ["sh", "-c", "hyprctl activeworkspace -j | python3 -c \"import sys,json; print(json.load(sys.stdin).get('id',1))\" && hyprctl clients -j"]
+        command: ["python3", "-c", "import json,subprocess,sys; mn=sys.argv[1] if len(sys.argv)>1 else ''; ws=json.loads(subprocess.check_output(['hyprctl','activeworkspace','-j'])); ms=json.loads(subprocess.check_output(['hyprctl','monitors','-j'])); mid=next((m['id'] for m in ms if m['name']==mn), next((m['id'] for m in ms if m.get('focused')),0)); cs=[c for c in json.loads(subprocess.check_output(['hyprctl','clients','-j'])) if c.get('monitor')==mid]; print(ws.get('id',1)); print(json.dumps(cs))", Theme.primaryScreen() ? Theme.primaryScreen().name : ""]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -489,7 +489,7 @@ Scope {
                     }
                 }
             }
-            if (launcherRoot.pinned || launcherRoot.open || launcherRoot.hoverShow || launcherRoot.urgentShow) {
+            if (launcherRoot.pinned || launcherRoot.open || launcherRoot.hoverShow || launcherRoot.urgentShow || ev === "openwindow" || ev === "closewindow" || ev === "movewindow" || ev === "movewindowv2" || ev === "focusedmon" || ev === "focusedmonv2") {
                 clientsProc.running = true;
             }
         }
@@ -1044,14 +1044,15 @@ Scope {
         visible: dockTrans.y < 112 || shouldShow
         exclusiveZone: launcherRoot.pinned ? 90 : -1
         anchors { bottom: true }
-        margins.bottom: (Theme.showFrame && !Theme.isWin7 && !Theme.dockPinned ? Theme.frameThickness : 0) + 8
+        margins.bottom: 0
         property real winWidth: dockCard.targetWidth + 48
         implicitWidth: winWidth
-        implicitHeight: 116
+        implicitHeight: 132
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "qs-dock"
 
+        onShouldShowChanged: if (shouldShow) { shrinkWinTimer.stop(); winWidth = dockCard.targetWidth + 48; }
         Timer {
             id: shrinkWinTimer
             interval: 260
@@ -1123,7 +1124,7 @@ Scope {
             readonly property real targetWidth: Math.max(84, dockRow.implicitWidth + 24)
             onTargetWidthChanged: {
                 var needed = targetWidth + 48;
-                if (needed >= dockWin.winWidth) {
+                if (!dockWin.shouldShow || dockTrans.y >= 4 || needed >= dockWin.winWidth) {
                     shrinkWinTimer.stop();
                     dockWin.winWidth = needed;
                 } else {
@@ -1165,10 +1166,10 @@ Scope {
                     }
                 }
             }
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: (Theme.showFrame && !Theme.isWin7 && !Theme.dockPinned ? Theme.frameThickness : 0) + 8 }
             width: targetWidth
             height: 82
-            Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            Behavior on width { enabled: dockWin.shouldShow && dockTrans.y < 4; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
             radius: Theme.r(22)
             color: Theme.bgSurface
             border.color: Theme.accent
@@ -1176,7 +1177,7 @@ Scope {
 
             transform: Translate {
                 id: dockTrans
-                y: dockWin.shouldShow ? 0 : 118
+                y: dockWin.shouldShow ? 0 : 132
                 Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
             }
 
@@ -1578,8 +1579,9 @@ Scope {
         screen: Theme.primaryScreen()
         visible: Theme.dockAutoShow && !launcherRoot.pinned && !launcherRoot.open
         exclusiveZone: -1
-        anchors { bottom: true; left: true; right: true }
-        implicitHeight: 8
+        anchors { bottom: true }
+        implicitWidth: Math.max(120, dockCard.width)
+        implicitHeight: 1
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "qs-dock-edge"
