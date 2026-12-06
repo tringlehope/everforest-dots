@@ -1,6 +1,7 @@
 //@ pragma UseQApplication
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Io
 import "./frame"
@@ -205,10 +206,29 @@ ShellRoot {
     IpcHandler {
         target: "maxmode"
         function toggle(): void {
+            var ws = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : Theme.activeWorkspaceId;
+            Theme.activeWorkspaceId = ws;
             var next = !Theme.maxMode;
+            var mw = Object.assign({}, Theme.maxWorkspaces);
+            if (next) mw[String(ws)] = true;
+            else delete mw[String(ws)];
+            Theme.maxWorkspaces = mw;
             Theme.maxMode = next;
-            Theme.applyHypr(Theme.p);
+            Theme.applyHyprGaps(Theme.p);
             Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.window.fullscreen({ mode = 'maximized', action = 'toggle' })"]);
+        }
+    }
+
+    Connections {
+        target: Hyprland
+        function onFocusedWorkspaceChanged() {
+            if (Hyprland.focusedWorkspace) Theme.setWorkspace(Hyprland.focusedWorkspace.id);
+        }
+        function onRawEvent(event) {
+            if (event.name === "workspacev2" || event.name === "workspace") {
+                var wid = parseInt(String(event.data).split(",")[0]);
+                if (!isNaN(wid)) Theme.setWorkspace(wid);
+            }
         }
     }
 

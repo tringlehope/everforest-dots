@@ -17,6 +17,8 @@ QtObject {
     property bool showStats: true
     property bool dockAutoShow: true
     property bool maxMode: false
+    property var maxWorkspaces: ({})
+    property int activeWorkspaceId: 1
     property string currentTheme: "everforest"
     readonly property bool isWin7: false
 
@@ -60,6 +62,30 @@ QtObject {
         accent: "#d18888", accentWarm: "#dbc68f", accentOn: "#141618", borderSubtle: "#524949", danger: "#e67e80",
         hyprActive: "d18888", hyprInactive: "524949", gtkTheme: "Graphite-Dark"
     })
+
+    function applyHyprGaps(pal) {
+        if (!pal) return;
+        var a = pal.hyprActive || "a7c080";
+        var b = pal.hyprInactive || "475258";
+        var mix = "";
+        for (var i = 0; i < 6; i += 2) {
+            var v = Math.round(parseInt(a.slice(i, i + 2), 16) * 0.45 + parseInt(b.slice(i, i + 2), 16) * 0.55);
+            mix += ("0" + v.toString(16)).slice(-2);
+        }
+        var gIn = maxMode ? 0 : 4, gOut = maxMode ? 0 : 5, bSz = maxMode ? 0 : 3, rnd = maxMode ? 0 : 18;
+        var hlCmd = "hl.config({ general = { gaps_in = " + gIn + ", gaps_out = " + gOut + ", border_size = " + bSz + ", col = { active_border = 'rgb(" + mix + ")', inactive_border = 'rgb(" + b + ")' } }, decoration = { rounding = " + rnd + ", active_opacity = 1.0, inactive_opacity = 1.0, blur = { enabled = true, size = 10, passes = 4, ignore_opacity = true, new_optimizations = true, xray = false, contrast = 1.05, brightness = 0.85, noise = 0.02 } } })";
+        Quickshell.execDetached(["hyprctl", "eval", hlCmd]);
+    }
+
+    function setWorkspace(wsId) {
+        if (!wsId || wsId === activeWorkspaceId) return;
+        activeWorkspaceId = wsId;
+        var want = !!maxWorkspaces[String(wsId)];
+        if (maxMode !== want) {
+            maxMode = want;
+            applyHyprGaps(p);
+        }
+    }
 
     function applyHypr(pal) {
         if (!pal) return;
