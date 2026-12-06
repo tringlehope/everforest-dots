@@ -27,7 +27,7 @@ PanelWindow {
 
     anchors { left: true; right: true; top: true }
     implicitHeight: Theme.topBarHeight
-    exclusiveZone: (Theme.showFrame || Theme.panelStyle === "panel") ? Theme.topBarHeight : (Theme.topBarHeight - 5)
+    exclusiveZone: (Theme.maxMode || Theme.showFrame || Theme.panelStyle === "panel") ? Theme.topBarHeight : (Theme.topBarHeight - 5)
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "qs-bar"
@@ -66,7 +66,7 @@ PanelWindow {
                 var occ = {};
                 if (lines.length >= 2 && lines[1].trim().length > 0) {
                     var parts = lines[1].trim().split(",");
-                    for (var i = 0; i < parts.length; i++) occ[parts[i]] = true;
+                    for (var i = 0; i < parts.length; i++) occ[parts[i]] = (occ[parts[i]] || 0) + 1;
                 }
                 bar.occupiedWs = occ;
                 if (lines.length >= 3) {
@@ -93,6 +93,65 @@ PanelWindow {
     }
     Timer { interval: 500; running: true; repeat: true; onTriggered: stateProc.running = true }
 
+    readonly property int activeWsCount: bar.occupiedWs[String(bar.activeWsId)] || 0
+    property string statRam: "--"
+    property string statCpu: "--"
+    property string statGpu: "--"
+    property real _prevCpuTotal: 0
+    property real _prevCpuIdle: 0
+    property bool statsPinned: false
+
+    Process {
+        id: statsPinInit
+        running: true
+        command: ["sh", "-c", "cat ~/.local/state/qs-stats-pinned 2>/dev/null || echo 0"]
+        stdout: StdioCollector {
+            onStreamFinished: bar.statsPinned = (text.trim() === "1")
+        }
+    }
+
+    Process {
+        id: sysStatsProc
+        command: ["sh", "-c",
+            "awk \x27/MemTotal/{t=$2} /MemAvailable/{a=$2} END{printf \"%.1fG\n\", (t-a)/1048576}\x27 /proc/meminfo\n" +
+            "head -n1 /proc/stat\n" +
+            "(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1 || cat /sys/class/drm/card*/device/gpu_busy_percent 2>/dev/null | head -n1 || echo 0)"
+        ]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var lines = text.trim().split("\n");
+                if (lines.length >= 1 && lines[0].trim().length > 0) {
+                    bar.statRam = lines[0].trim();
+                }
+                if (lines.length >= 2) {
+                    var parts = lines[1].trim().split(/\s+/);
+                    if (parts.length >= 5 && parts[0] === "cpu") {
+                        var user = parseFloat(parts[1]) || 0;
+                        var nice = parseFloat(parts[2]) || 0;
+                        var sysT = parseFloat(parts[3]) || 0;
+                        var idle = parseFloat(parts[4]) || 0;
+                        var iow = parseFloat(parts[5]) || 0;
+                        var irq = parseFloat(parts[6]) || 0;
+                        var sirq = parseFloat(parts[7]) || 0;
+                        var tot = user + nice + sysT + idle + iow + irq + sirq;
+                        var idl = idle + iow;
+                        if (bar._prevCpuTotal > 0 && tot > bar._prevCpuTotal) {
+                            var dt = tot - bar._prevCpuTotal;
+                            var di = idl - bar._prevCpuIdle;
+                            var pct = Math.max(0, Math.min(100, Math.round((dt - di) * 100 / dt)));
+                            bar.statCpu = pct + "%";
+                        }
+                        bar._prevCpuTotal = tot;
+                        bar._prevCpuIdle = idl;
+                    }
+                }
+                if (lines.length >= 3) {
+                    var g = parseInt(lines[2].trim());
+                    if (!isNaN(g)) bar.statGpu = g + "%";
+                }
+            }
+        }
+    }
     readonly property bool showPlayer: playerState === "Playing" || playerState === "Paused"
     readonly property bool isPlaying: playerState === "Playing"
 
@@ -112,10 +171,10 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         color: Theme.bgFrame
-        visible: Theme.showFrame || Theme.panelStyle === "panel"
-        radius: (Theme.panelStyle === "panel" && !Theme.isWin7) ? 16 : 0
+        visible: Theme.maxMode || Theme.showFrame || Theme.panelStyle === "panel"
+        radius: (Theme.panelStyle === "panel" && !Theme.isWin7 && !Theme.maxMode) ? 16 : 0
         Rectangle {
-            visible: Theme.panelStyle === "panel" && !Theme.isWin7
+            visible: Theme.panelStyle === "panel" && !Theme.isWin7 && !Theme.maxMode
             anchors { left: parent.left; right: parent.right; top: parent.top }
             height: 16
             color: Theme.bgFrame
@@ -204,7 +263,7 @@ PanelWindow {
                         delegate: Item {
                             readonly property int wsId: index + 1
                             readonly property bool isActive: bar.activeWsId === wsId
-                            readonly property bool hasWindows: bar.occupiedWs[String(wsId)] === true
+                            readonly property bool hasWindows: (bar.occupiedWs[String(wsId)] || 0) > 0
                             readonly property bool isHovered: wsRow.hoveredWs === wsId
                             readonly property bool isPressed: wsRow.pressedWs === wsId
 
@@ -269,7 +328,7 @@ PanelWindow {
                         delegate: Item {
                             readonly property int wsId: index + 1
                             readonly property bool isActive: bar.activeWsId === wsId
-                            readonly property bool hasWindows: bar.occupiedWs[String(wsId)] === true
+                            readonly property bool hasWindows: (bar.occupiedWs[String(wsId)] || 0) > 0
 
                             implicitWidth: 25
                             Layout.fillHeight: true
@@ -281,7 +340,7 @@ PanelWindow {
                                 font.pixelSize: 13
                                 font.weight: Font.Black
                                 scale: wsItemMouse.pressed ? 0.88 : ((isActive || wsItemMouse.containsMouse) ? 1.06 : 1.0)
-                                color: (isActive || wsItemMouse.containsMouse || wsItemMouse.pressed) ? Theme.accentOn : (hasWindows ? Theme.fg : Theme.fgDim)
+                                color: (isActive || wsItemMouse.containsMouse || wsItemMouse.pressed) ? Theme.accentOn : (hasWindows ? "#ffffff": Theme.fgDim)
                                 Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                                 Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
                             }
@@ -303,6 +362,240 @@ PanelWindow {
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            Item {
+                visible: Theme.maxMode && bar.activeWsCount > 1
+                implicitWidth: 31
+                Layout.fillHeight: true
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 31; height: 29
+                    radius: Theme.r(backMouse.pressed ? 7 : (backMouse.containsMouse ? 15 : 11))
+                    scale: backMouse.pressed ? 0.92 : (backMouse.containsMouse ? 1.08 : 1.0)
+                    color: backMouse.pressed ? Theme.accentWarm : (backMouse.containsMouse ? Theme.accent : Theme.bgPill)
+                    Behavior on radius { SpringAnimation { spring: 4.6; damping: 0.22; epsilon: 0.004 } }
+                    Behavior on scale { SpringAnimation { spring: 4.6; damping: 0.22; epsilon: 0.004 } }
+                    Behavior on color { ColorAnimation { duration: 150 } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "\uf078"
+                        font.family: Theme.iconFont; font.pixelSize: 13
+                        color: (backMouse.containsMouse || backMouse.pressed) ? Theme.accentOn : Theme.accent
+                        Behavior on color { ColorAnimation { duration: 150 } }
+                    }
+                }
+
+                MouseArea {
+                    id: backMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Quickshell.execDetached(["qs", "ipc", "call", "maxmode", "toggle"])
+                }
+            }
+
+            Item {
+                id: statsPill
+                visible: Theme.showStats
+                property bool pinned: false
+                property bool expanded: false
+                readonly property bool active: pinned || expanded
+                property real flipProgress: active ? 1.0 : 0.0
+                property string ramText: "--"
+                property string cpuText: "--"
+                property string gpuText: "--"
+                Layout.fillHeight: true
+                implicitWidth: statsRow.implicitWidth
+                Behavior on flipProgress {
+                    NumberAnimation { duration: 260; easing.type: Easing.InOutCubic }
+                }
+
+                Component.onCompleted: statsPinLoad.running = true
+
+                Process {
+                    id: statsPinLoad
+                    command: ["sh", "-c", "test -f ~/.local/state/qs-stats-pinned && echo 1 || echo 0"]
+                    stdout: SplitParser {
+                        onRead: data => { statsPill.pinned = (data.trim() === "1"); }
+                    }
+                }
+
+                Process {
+                    id: statsProc
+                    command: ["python3", Quickshell.env("HOME") + "/.config/quickshell/scripts/sys_stats.py"]
+                    stdout: SplitParser {
+                        onRead: data => {
+                            try {
+                                const d = JSON.parse(data.trim());
+                                if (d.ram) statsPill.ramText = d.ram;
+                                if (d.cpu) statsPill.cpuText = d.cpu;
+                                if (d.gpu) statsPill.gpuText = d.gpu;
+                            } catch (e) {}
+                        }
+                    }
+                }
+
+                Timer {
+                    id: statsCloseTimer
+                    interval: 600
+                    onTriggered: {
+                        if (!statsHover.hovered && !statsPill.pinned)
+                            statsPill.expanded = false;
+                    }
+                }
+
+                Timer {
+                    interval: 500
+                    repeat: true
+                    running: Theme.showStats && statsPill.active
+                    triggeredOnStart: true
+                    onTriggered: {
+                        if (!statsProc.running) statsProc.running = true;
+                    }
+                }
+
+                HoverHandler {
+                    id: statsHover
+                    onHoveredChanged: {
+                        if (hovered) {
+                            statsCloseTimer.stop();
+                            statsPill.expanded = true;
+                        } else if (!statsPill.pinned) {
+                            statsCloseTimer.restart();
+                        }
+                    }
+                }
+
+                RowLayout {
+                    id: statsRow
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 29
+                    spacing: 0
+
+                    Rectangle {
+                        id: ramPill
+                        height: 29
+                        Layout.preferredHeight: 29
+                        Layout.preferredWidth: statsPill.active ? (ramRow.implicitWidth + 18) : 36
+                        implicitWidth: Layout.preferredWidth
+                        topLeftRadius: Theme.r(14)
+                        bottomLeftRadius: Theme.r(14)
+                        topRightRadius: statsPill.active ? Theme.r(5) : Theme.r(14)
+                        bottomRightRadius: statsPill.active ? Theme.r(5) : Theme.r(14)
+                        color: (statsHover.hovered || statsPill.pinned) ? Theme.bgPillHover : Theme.bgPill
+                        Behavior on Layout.preferredWidth { SpringAnimation { spring: 4.6; damping: 0.22; epsilon: 0.004 } }
+                        Behavior on color { ColorAnimation { duration: 150 } }
+
+                        Text {
+                            anchors.centerIn: parent
+                            visible: statsPill.flipProgress < 0.5
+                            opacity: Math.max(0, 1.0 - statsPill.flipProgress * 2.0)
+                            text: "\uf2db"
+                            font.family: Theme.iconFont
+                            font.pixelSize: 17
+                            color: Theme.fg
+                            rotation: statsPill.flipProgress * 360
+                            scale: 1.0 - statsPill.flipProgress * 0.45
+                        }
+
+                        Row {
+                            id: ramRow
+                            anchors.centerIn: parent
+                            spacing: 6
+                            visible: statsPill.flipProgress >= 0.5
+                            opacity: statsPill.flipProgress >= 0.5 ? Math.min(1.0, (statsPill.flipProgress - 0.5) * 2.0) : 0.0
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "\udb82\udcae"
+                                font.family: Theme.iconFont
+                                font.pixelSize: 15
+                                color: Theme.accent
+                                rotation: (statsPill.flipProgress - 1.0) * 360
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: statsPill.ramText
+                                font.family: "Nunito"
+                                font.pixelSize: 13
+                                font.weight: Font.Bold
+                                color: Theme.fg
+                            }
+                        }
+                    }
+
+                    Item {
+                        id: statsClip
+                        clip: true
+                        implicitHeight: 29
+                        Layout.preferredHeight: 29
+                        Layout.preferredWidth: statsPill.active ? (statsExtraRow.implicitWidth + 3) : 0
+                        implicitWidth: Layout.preferredWidth
+                        Behavior on Layout.preferredWidth { SpringAnimation { spring: 4.6; damping: 0.22; epsilon: 0.004 } }
+
+                        Row {
+                            id: statsExtraRow
+                            anchors.left: parent.left
+                            anchors.leftMargin: 3
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 3
+
+                            Rectangle {
+                                height: 29
+                                width: cpuRow.implicitWidth + 16
+                                radius: Theme.r(5)
+                                color: (statsHover.hovered || statsPill.pinned) ? Theme.bgPillHover : Theme.bgPill
+                                Behavior on color { ColorAnimation { duration: 150 } }
+                                Row {
+                                    id: cpuRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Text { anchors.verticalCenter: parent.verticalCenter; text: "\uf2db"; font.family: Theme.iconFont; font.pixelSize: 15; color: Theme.accent }
+                                    Text { anchors.verticalCenter: parent.verticalCenter; text: statsPill.cpuText; font.family: "Nunito"; font.pixelSize: 13; font.weight: Font.Bold; color: Theme.fg }
+                                }
+                            }
+
+                            Rectangle {
+                                height: 29
+                                width: gpuRow.implicitWidth + 18
+                                topLeftRadius: Theme.r(5)
+                                bottomLeftRadius: Theme.r(5)
+                                topRightRadius: Theme.r(14)
+                                bottomRightRadius: Theme.r(14)
+                                color: (statsHover.hovered || statsPill.pinned) ? Theme.bgPillHover : Theme.bgPill
+                                Behavior on color { ColorAnimation { duration: 150 } }
+                                Row {
+                                    id: gpuRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Text { anchors.verticalCenter: parent.verticalCenter; text: "\udb83\udfb1"; font.family: Theme.iconFont; font.pixelSize: 15; color: Theme.accent }
+                                    Text { anchors.verticalCenter: parent.verticalCenter; text: statsPill.gpuText; font.family: "Nunito"; font.pixelSize: 13; font.weight: Font.Bold; color: Theme.fg }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        statsPill.pinned = !statsPill.pinned;
+                        if (statsPill.pinned) {
+                            statsCloseTimer.stop();
+                            statsPill.expanded = true;
+                        } else if (!statsHover.hovered) {
+                            statsCloseTimer.restart();
+                        }
+                        Quickshell.execDetached(["sh", "-c",
+                            statsPill.pinned
+                                ? "mkdir -p ~/.local/state && touch ~/.local/state/qs-stats-pinned"
+                                : "rm -f ~/.local/state/qs-stats-pinned"
+                        ]);
                     }
                 }
             }

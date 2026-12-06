@@ -14,7 +14,9 @@ QtObject {
     }
     property string panelStyle: "frame" // "frame" | "panel" | "bubbles"
     property bool dockPinned: false
+    property bool showStats: true
     property bool dockAutoShow: true
+    property bool maxMode: false
     property string currentTheme: "everforest"
     readonly property bool isWin7: false
 
@@ -68,9 +70,13 @@ QtObject {
             var v = Math.round(parseInt(a.slice(i, i + 2), 16) * 0.45 + parseInt(b.slice(i, i + 2), 16) * 0.55);
             mix += ("0" + v.toString(16)).slice(-2);
         }
-        var hlCmd = "hl.config({ general = { border_size = 3, col = { active_border = 'rgb(" + mix + ")', inactive_border = 'rgb(" + b + ")' } }, decoration = { rounding = 18, active_opacity = 1.0, inactive_opacity = 1.0, blur = { enabled = true, size = 10, passes = 4, ignore_opacity = true, new_optimizations = true, xray = false, contrast = 1.05, brightness = 0.85, noise = 0.02 } } })";
+        var gIn = maxMode ? 0 : 4;
+        var gOut = maxMode ? 0 : 5;
+        var bSz = maxMode ? 0 : 3;
+        var rnd = maxMode ? 0 : 18;
+        var hlCmd = "hl.config({ general = { gaps_in = " + gIn + ", gaps_out = " + gOut + ", border_size = " + bSz + ", col = { active_border = 'rgb(" + mix + ")', inactive_border = 'rgb(" + b + ")' } }, decoration = { rounding = " + rnd + ", active_opacity = 1.0, inactive_opacity = 1.0, blur = { enabled = true, size = 10, passes = 4, ignore_opacity = true, new_optimizations = true, xray = false, contrast = 1.05, brightness = 0.85, noise = 0.02 } } })";
         Quickshell.execDetached(["hyprctl", "eval", hlCmd]);
-        Quickshell.execDetached(["sh", "-c", "printf '%s\n' \"$1\" > ~/.config/hypr/theme_override.lua", "_", hlCmd]);
+        if (!maxMode) Quickshell.execDetached(["sh", "-c", "printf '%s\n' \"$1\" > ~/.config/hypr/theme_override.lua", "_", hlCmd]);
         Quickshell.execDetached([Quickshell.env("HOME") + "/.config/quickshell/scripts/set_gtk_theme.sh", pal.gtkTheme || "Graphite-Dark"]);
         var bg = String(pal.bgFrame || "#232a2e").replace("#", "");
         if (bg.length >= 6) {
@@ -113,7 +119,7 @@ QtObject {
     readonly property string monoFont:    "JetBrainsMono Nerd Font"
     readonly property string iconFont:    "JetBrainsMono Nerd Font"
 
-    readonly property int frameThickness: isWin7 ? 0 : 6
+    readonly property int frameThickness: (isWin7 || maxMode) ? 0 : 6
     readonly property int topBarHeight:   38
     readonly property int radiusWindow:   isWin7 ? 0 : 12
     readonly property int radiusCard:     isWin7 ? 0 : 18

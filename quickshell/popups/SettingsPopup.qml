@@ -392,6 +392,70 @@ PanelWindow {
                             }
                         }
 
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: 56
+                            radius: Theme.r(16)
+                            color: Theme.bgPill
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 14
+                                anchors.rightMargin: 12
+                                spacing: 12
+
+                                Text {
+                                    text: ""
+                                    font.family: Theme.iconFont
+                                    font.pixelSize: 15
+                                    color: Theme.accent
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Text {
+                                        text: "Системный монитор"
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 13
+                                        font.weight: Font.Bold
+                                        color: Theme.fg
+                                    }
+                                    Text {
+                                        text: "Показывать загрузку ОЗУ, процессора и видеокарты на панели"
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 11
+                                        color: Theme.fgMuted
+                                    }
+                                }
+                                Rectangle {
+                                    width: 46; height: 26; radius: Theme.r(13)
+                                    color: Theme.showStats ? Theme.accent : Theme.bgElevated
+                                    border.color: Theme.showStats ? Theme.accent : Theme.borderSubtle
+                                    border.width: 1
+                                    Behavior on color { ColorAnimation { duration: 150 } }
+
+                                    Rectangle {
+                                        width: 18; height: 18; radius: Theme.r(9)
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        x: Theme.showStats ? 24 : 4
+                                        color: Theme.showStats ? Theme.accentOn : Theme.fgMuted
+                                        Behavior on x { SpringAnimation { spring: 4.5; damping: 0.28; epsilon: 0.2 } }
+                                        Behavior on color { ColorAnimation { duration: 150 } }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            Theme.showStats = !Theme.showStats;
+                                            Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.local/state && printf '%s' " + (Theme.showStats ? "1" : "0") + " > ~/.local/state/qs-show-stats"]);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         Item { Layout.fillHeight: true }
                     }
 

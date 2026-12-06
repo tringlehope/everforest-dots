@@ -87,6 +87,15 @@ ShellRoot {
     }
 
     Process {
+        id: statsInit
+        running: true
+        command: ["sh", "-c", "cat ~/.local/state/qs-show-stats 2>/dev/null || echo 1"]
+        stdout: StdioCollector {
+            onStreamFinished: Theme.showStats = (text.trim() !== "0")
+        }
+    }
+
+    Process {
         id: frameModeInit
         running: true
         command: ["sh", "-c", "cat ~/.local/state/qs-frame-mode 2>/dev/null || echo 1"]
@@ -190,6 +199,16 @@ ShellRoot {
             var next = !qsPopup.scrollingLayout;
             qsPopup.scrollingLayout = next;
             Quickshell.execDetached(["hyprctl", "eval", "hl.config({ general = { layout = '" + (next ? "scrolling" : "dwindle") + "' } })"]);
+        }
+    }
+
+    IpcHandler {
+        target: "maxmode"
+        function toggle(): void {
+            var next = !Theme.maxMode;
+            Theme.maxMode = next;
+            Theme.applyHypr(Theme.p);
+            Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.window.fullscreen({ mode = 'maximized', action = 'toggle' })"]);
         }
     }
 

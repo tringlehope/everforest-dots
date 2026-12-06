@@ -15,7 +15,7 @@ Scope {
         color: Theme.bgFrame
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "qs-frame"
-        visible: (Theme.showFrame && !Theme.isWin7 && !Theme.dockPinned)
+        visible: (Theme.showFrame && !Theme.isWin7 && !Theme.dockPinned && !Theme.maxMode)
     }
 
     PanelWindow {
@@ -26,7 +26,7 @@ Scope {
         color: Theme.bgFrame
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "qs-frame"
-        visible: (Theme.showFrame && !Theme.isWin7 && !Theme.dockPinned)
+        visible: (Theme.showFrame && !Theme.isWin7 && !Theme.dockPinned && !Theme.maxMode)
     }
 
     PanelWindow {
@@ -37,7 +37,7 @@ Scope {
         color: Theme.bgFrame
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "qs-frame"
-        visible: (Theme.showFrame && !Theme.isWin7 && !Theme.dockPinned)
+        visible: (Theme.showFrame && !Theme.isWin7 && !Theme.dockPinned && !Theme.maxMode)
     }
 
     component CornerCutout: PanelWindow {
@@ -51,7 +51,7 @@ Scope {
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "qs-corner"
-        visible: (Theme.showFrame && !Theme.isWin7 && (isTop || !Theme.dockPinned))
+        visible: (Theme.showFrame && !Theme.isWin7 && (isTop || !Theme.dockPinned) && !Theme.maxMode)
         mask: Region {}
 
         margins {
