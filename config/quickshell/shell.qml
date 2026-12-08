@@ -87,6 +87,15 @@ ShellRoot {
         }
     }
 
+    WindowMinimap {}
+
+    Process {
+        id: previewInit
+        running: true
+        command: ["sh", "-c", "cat ~/.local/state/qs-window-preview 2>/dev/null || echo 1"]
+        stdout: StdioCollector { onStreamFinished: Theme.showWindowPreview = (text.trim() !== "0") }
+    }
+
     Process {
         id: statsInit
         running: true

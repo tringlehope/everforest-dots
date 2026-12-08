@@ -14,6 +14,8 @@ hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("qs ipc call dock togglePin"))
 
 hl.bind(mainMod .. " + mouse_down", hl.dsp.exec_cmd("~/.config/hypr/ws_step.sh 1"))
 hl.bind(mainMod .. " + mouse_up",   hl.dsp.exec_cmd("~/.config/hypr/ws_step.sh -1"))
+hl.bind(mainMod .. " + SHIFT + mouse_down", hl.dsp.layout("move -320"))
+hl.bind(mainMod .. " + SHIFT + mouse_up",   hl.dsp.layout("move 320"))
 
 for i = 1, 9 do
     hl.bind(mainMod .. " + " .. i,           hl.dsp.focus({ workspace = i }))

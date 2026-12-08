@@ -15,6 +15,9 @@ QtObject {
     property string panelStyle: "frame" // "frame" | "panel" | "bubbles"
     property bool dockPinned: false
     property bool showStats: true
+    property bool showWindowPreview: true
+    property bool isScrolling: false
+    property bool launcherOpen: false
     property bool dockAutoShow: true
     property bool maxMode: false
     property var maxWorkspaces: ({})

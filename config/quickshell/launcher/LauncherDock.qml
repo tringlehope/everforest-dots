@@ -625,6 +625,7 @@ Scope {
     }
 
     onOpenChanged: {
+        Theme.launcherOpen = open;
         if (open) {
             searchEngine = "";
             searchText = "";
