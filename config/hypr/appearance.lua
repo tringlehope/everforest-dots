@@ -3,7 +3,7 @@ hl.config({
     general = {
         gaps_in          = 4,
         gaps_out         = 5,
-        border_size     = 3,
+        border_size     = 4,
         layout           = "dwindle",
         resize_on_border = true,
         col = {
@@ -13,7 +13,7 @@ hl.config({
     },
 
     decoration = {
-        rounding         = 18,
+        rounding         = 20,
         rounding_power   = 2,
         active_opacity   = 1.0,
         inactive_opacity = 1.0,
@@ -34,6 +34,13 @@ hl.config({
     dwindle = {
         preserve_split = true,
         smart_split    = true,
+    },
+
+    scrolling = {
+        follow_focus             = false,
+        follow_min_visible       = 0.0,
+        wrap_focus               = true,
+        fullscreen_on_one_column = true,
     },
 
     binds = {

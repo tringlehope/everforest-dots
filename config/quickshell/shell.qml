@@ -179,7 +179,36 @@ ShellRoot {
     SettingsPopup      { id: settingsPopup }
     ScreenshotOverlay  { id: shotOverlay }
     RecordingManager   { id: recManager }
+    Process {
+        id: layoutInit
+        running: true
+        command: ["sh", "-c", "cat ~/.local/state/qs-tiling-layout 2>/dev/null || echo dwindle"]
+        stdout: StdioCollector {
+            onStreamFinished: root.applyTilingLayout(text.trim() === "scrolling", false)
+        }
+    }
+
+    function applyTilingLayout(scrolling, showOsd) {
+        Theme.isScrolling = scrolling;
+        qsPopup.scrollingLayout = scrolling;
+        var lay = scrolling ? "scrolling" : "dwindle";
+        Quickshell.execDetached(["sh", "-c", "mkdir -p ~/.local/state && printf '%s' '" + lay + "' > ~/.local/state/qs-tiling-layout"]);
+        Quickshell.execDetached(["hyprctl", "eval", "hl.config({ general = { layout = '" + lay + "' } })"]);
+        if (showOsd) tilingOsd.show(scrolling);
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "configreloaded") {
+                var lay = Theme.isScrolling ? "scrolling" : "dwindle";
+                Quickshell.execDetached(["hyprctl", "eval", "hl.config({ general = { layout = '" + lay + "' } })"]);
+            }
+        }
+    }
+
     LayoutOsd          { id: layoutOsd }
+    TilingOsd          { id: tilingOsd }
     VolumeOsd          { id: volumeOsd }
     LauncherDock       { id: launcherDock; pinned: qsPopup.dockPinned }
 
@@ -206,9 +235,7 @@ ShellRoot {
     IpcHandler {
         target: "layout"
         function toggle(): void {
-            var next = !qsPopup.scrollingLayout;
-            qsPopup.scrollingLayout = next;
-            Quickshell.execDetached(["hyprctl", "eval", "hl.config({ general = { layout = '" + (next ? "scrolling" : "dwindle") + "' } })"]);
+            root.applyTilingLayout(!qsPopup.scrollingLayout, true);
         }
     }
 

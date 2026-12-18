@@ -418,8 +418,7 @@ PanelWindow {
                         id: layM
                         anchors.fill: parent; hoverEnabled: true
                         onClicked: {
-                            win.scrollingLayout = !win.scrollingLayout;
-                            Quickshell.execDetached(["hyprctl", "eval", "hl.config({ general = { layout = '" + (win.scrollingLayout ? "scrolling" : "dwindle") + "' } })"]);
+                            Quickshell.execDetached(["qs", "ipc", "call", "layout", "toggle"]);
                         }
                     }
                 }

@@ -6,6 +6,7 @@ import ".."
 Scope {
     id: root
     readonly property int cornerR: 23
+    readonly property int ov: 2
 
     PanelWindow {
         screen: Theme.primaryScreen()
@@ -41,12 +42,15 @@ Scope {
     }
 
     component CornerCutout: PanelWindow {
+        id: cw
         screen: Theme.primaryScreen()
         property bool isLeft: true
         property bool isTop: true
+        readonly property int ox: Theme.dockPinned ? 0 : Math.min(root.ov, Theme.frameThickness)
+        readonly property int oy: isTop ? root.ov : (Theme.dockPinned ? 0 : Math.min(root.ov, Theme.frameThickness))
 
-        implicitWidth: root.cornerR
-        implicitHeight: root.cornerR
+        implicitWidth: root.cornerR + ox
+        implicitHeight: root.cornerR + oy
         exclusiveZone: -1
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Top
@@ -55,41 +59,28 @@ Scope {
         mask: Region {}
 
         margins {
-            left:   isLeft  ? (Theme.dockPinned ? 0 : Theme.frameThickness) : 0
-            right:  !isLeft ? (Theme.dockPinned ? 0 : Theme.frameThickness) : 0
-            top:    isTop   ? Theme.topBarHeight   : 0
-            bottom: !isTop  ? Theme.frameThickness : 0
+            left:   isLeft  ? (Theme.dockPinned ? 0 : Theme.frameThickness - ox) : 0
+            right:  !isLeft ? (Theme.dockPinned ? 0 : Theme.frameThickness - ox) : 0
+            top:    isTop   ? Math.max(0, Theme.topBarHeight - oy) : 0
+            bottom: !isTop  ? (Theme.dockPinned ? 0 : Theme.frameThickness - oy) : 0
         }
 
-        Canvas {
-            id: cornerCanvas
-            Connections {
-                target: Theme
-                function onBgFrameChanged() { cornerCanvas.requestPaint() }
-                function onCurrentThemeChanged() { cornerCanvas.requestPaint() }
-            }
+        Item {
             anchors.fill: parent
-            onPaint: {
-                var ctx = getContext("2d");
-                ctx.reset();
-                var r = root.cornerR;
-                ctx.fillStyle = Theme.bgFrame.toString();
-                ctx.beginPath();
-                if (isLeft && isTop) {
-                    ctx.moveTo(0, 0); ctx.lineTo(r, 0);
-                    ctx.arc(r, r, r, -Math.PI/2, Math.PI, true);
-                } else if (!isLeft && isTop) {
-                    ctx.moveTo(r, 0); ctx.lineTo(0, 0);
-                    ctx.arc(0, r, r, -Math.PI/2, 0, false);
-                } else if (isLeft && !isTop) {
-                    ctx.moveTo(0, r); ctx.lineTo(0, 0);
-                    ctx.arc(r, 0, r, Math.PI, Math.PI/2, true);
-                } else {
-                    ctx.moveTo(r, r); ctx.lineTo(r, 0);
-                    ctx.arc(0, 0, r, 0, Math.PI/2, false);
-                }
-                ctx.closePath();
-                ctx.fill();
+            clip: true
+
+            Rectangle {
+                readonly property int r: root.cornerR
+                readonly property int pad: 32
+                x: cw.isLeft ? (cw.ox - pad) : -(r + pad)
+                y: cw.isTop  ? (cw.oy - pad) : -(r + pad)
+                width: r * 2 + pad * 2
+                height: r * 2 + pad * 2
+                radius: r + pad
+                color: "transparent"
+                border.color: Theme.bgFrame
+                border.width: pad
+                antialiasing: true
             }
         }
     }

@@ -17,3 +17,9 @@ hl.window_rule({
     float = true,
     size = "1149 917",
 })
+hl.window_rule({
+    name = "dock-float-org_telegram_desktop_3",
+    match = { class = "^(org[.]telegram[.]desktop)$" },
+    float = true,
+    size = "1531 1290",
+})

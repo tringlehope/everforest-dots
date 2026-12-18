@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
@@ -127,7 +128,7 @@ PanelWindow {
                 var dy = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
                 if (dy === 0) return;
                 var step = dy > 0 ? 320 : -320;
-                Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.layout('move " + step + "')"]);
+                Quickshell.execDetached(["hyprctl", "eval", "hl.dispatch(hl.dsp.layout('move " + step + "'))"]);
                 wheelSyncTimer.restart();
             }
         }
@@ -163,25 +164,45 @@ PanelWindow {
                         width: Math.max(14, modelData.w * mapWin.sc)
                         height: Math.max(12, Math.min(mapWin.areaH, modelData.h * mapWin.sc))
                         radius: Theme.r(6)
-                        clip: true
                         color: modelData.focused ? Theme.bgElevated : Theme.bgPill
                         border.color: modelData.focused ? Theme.accent : Theme.borderSubtle
                         border.width: modelData.focused ? 1.5 : 1
                         Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutQuart } }
                         Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutQuart } }
 
-                        Loader {
+                        Rectangle {
+                            id: tileMask
                             anchors.fill: parent
-                            active: Theme.showWindowPreview && mapWin.shouldShow
-                            sourceComponent: ScreencopyView {
-                                captureSource: mapWin.findToplevel(modelData.addr)
-                                live: true
-                            }
+                            anchors.margins: modelData.focused ? 1.5 : 1
+                            radius: Math.max(0, Theme.r(6) - (modelData.focused ? 1.5 : 1))
+                            color: "black"
+                            antialiasing: true
+                            visible: false
+                            layer.enabled: true
                         }
 
-                        Rectangle {
+                        Item {
                             anchors.fill: parent
-                            color: Qt.rgba(0, 0, 0, Theme.showWindowPreview ? 0.25 : 0.0)
+                            anchors.margins: modelData.focused ? 1.5 : 1
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                maskEnabled: true
+                                maskSource: tileMask
+                            }
+
+                            Loader {
+                                anchors.fill: parent
+                                active: Theme.showWindowPreview && mapWin.shouldShow
+                                sourceComponent: ScreencopyView {
+                                    captureSource: mapWin.findToplevel(modelData.addr)
+                                    live: true
+                                }
+                            }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                color: Qt.rgba(0, 0, 0, Theme.showWindowPreview ? 0.25 : 0.0)
+                            }
                         }
 
                         Image {
@@ -210,7 +231,7 @@ PanelWindow {
                 y: -2
                 width: mapWin.monW * mapWin.sc + 4
                 height: mapWin.areaH + 4
-                radius: Theme.r(7)
+                radius: Theme.r(6) + 2
                 color: "transparent"
                 border.color: Theme.accentWarm
                 border.width: 2
